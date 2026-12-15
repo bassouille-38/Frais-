@@ -9,6 +9,7 @@
 :root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#182235;background:#f3f6fb}*{box-sizing:border-box}body{margin:0}header{background:#172554;color:white;padding:22px max(16px,calc((100% - 1100px)/2))}h1{margin:0;font-size:22px}header p{margin:5px 0 0;color:#cbd5e1}main{max-width:1100px;margin:22px auto;padding:0 15px}.tabs,.actions,.tools{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.tabs button{background:#e3e9f2;color:#24334d}.tabs button.active,button.primary{background:#2563eb;color:white}button{border:0;border-radius:8px;padding:10px 13px;font-weight:650;cursor:pointer}.panel{background:white;border:1px solid #dce3ee;border-radius:12px;padding:18px;margin:14px 0}.hidden{display:none!important}.notice{background:#eff6ff;border:1px solid #bfdbfe;border-radius:9px;padding:12px;font-size:13px;line-height:1.5}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.full{grid-column:1/-1}label{display:block;font-size:13px;font-weight:650;margin:0 0 5px}input,select,textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;background:white}textarea{min-height:70px}.muted{font-size:12px;color:#667085}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat{background:white;border:1px solid #dce3ee;border-radius:10px;padding:15px}.stat b{display:block;font-size:22px;margin-top:5px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:730px}td,th{padding:10px;border-bottom:1px solid #edf0f5;text-align:left;font-size:13px}th{background:#f8fafc}.danger{background:#fee4e2;color:#b42318}.secondary{background:#e8eef8;color:#24334d}.pill{background:#eef2ff;color:#3730a3;border-radius:15px;padding:4px 7px;font-size:11px}.thumb{width:48px;height:48px;object-fit:cover;border-radius:5px}.empty{text-align:center;padding:25px;color:#667085}.preview img{width:85px;height:85px;object-fit:cover;border-radius:8px;margin:6px 5px 0 0}.dangerNote{background:#fff7ed;border:1px solid #fed7aa;border-radius:9px;padding:12px;font-size:13px}@media(max-width:650px){.grid,.stats{grid-template-columns:1fr}.panel{padding:13px}}
 .stats{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
 .listTotal{margin:4px 0 10px;font-size:14px}
+.techLine{font-size:16px;margin:6px 0 12px}
 .syncBadge,.syncStatus{font-size:13px;padding:8px 12px;border-radius:9px;margin:10px 0;background:#eef2ff;color:#3730a3}
 [data-kind=ok]{background:#ecfdf3;color:#067647}[data-kind=err]{background:#fee4e2;color:#b42318}[data-kind=warn]{background:#fef3c7;color:#92400e}
 .backupWarn{background:#fef3c7;border:1px solid #fcd34d;border-radius:9px;padding:12px;font-size:13px;margin:12px 0}
@@ -175,6 +176,7 @@
 <h2>Rapport détaillé des frais</h2>
 <p class="muted">Synthèse par catégorie et détail chronologique des dépenses, avec justificatifs et participants / personnes hébergées.</p>
 <div class="grid noPrint" style="margin:14px 0">
+<div class="full"><label for="techName">Nom du technicien</label><input id="techName" autocomplete="name" placeholder="Prénom Nom"><div class="muted">Affiché sur le rapport, le PDF et l’e-mail. Enregistré pour les prochaines fois.</div></div>
 <div><label for="reportFrom">Du</label><input id="reportFrom" type="date"></div>
 <div><label for="reportTo">Au</label><input id="reportTo" type="date"></div>
 
@@ -197,16 +199,16 @@
 <div id="viewer" class="hidden" role="dialog" aria-label="Justificatif"><button type="button" id="viewerClose">Fermer</button><img id="viewerImg" alt="Justificatif"></div>
 <script>
 const CATS=["Hôtel + petit déjeuner","Soirée étape","Repas du midi","Repas du soir","Carburant","Péage / Parking","Entretien véhicule","Autoroute","Location véhicule","Outillage","Poste","Mobile","QUALIT","ENR","QUALIBAT","QUALIPV","Divers"];
-const DB="CSPlusFraisDB",STORE="main";let db,expenses=[],staff=[],photoData=null,lastBackup=null,listed=[],tombstones={};
+const DB="CSPlusFraisDB",STORE="main";let db,expenses=[],staff=[],photoData=null,lastBackup=null,listed=[],tombstones={},profile={technicien:"",updatedAt:""};
 // Date du jour en heure locale (toISOString donnait la date UTC : la veille entre minuit et 1 h/2 h en France).
 const localDate=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 const frDate=s=>new Date(s+"T12:00:00").toLocaleDateString("fr-FR");
 const $=x=>document.getElementById(x), money=n=>new Intl.NumberFormat("fr-FR",{style:"currency",currency:"EUR"}).format(+n||0), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function dbOpen(){return new Promise((ok,no)=>{let r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE,{keyPath:"id"});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
-function persistLocal(){return new Promise((ok,no)=>{let t=db.transaction(STORE,"readwrite");t.objectStore(STORE).put({id:"all",expenses,staff,lastBackup,tombstones});t.oncomplete=ok;t.onerror=()=>no(t.error)})}
+function persistLocal(){return new Promise((ok,no)=>{let t=db.transaction(STORE,"readwrite");t.objectStore(STORE).put({id:"all",expenses,staff,lastBackup,tombstones,profile});t.oncomplete=ok;t.onerror=()=>no(t.error)})}
 // Chaque enregistrement local déclenche une synchronisation (si elle est activée).
 async function persist(){await persistLocal();if(typeof scheduleSync==="function")scheduleSync()}
-async function load(){let v=await new Promise((ok,no)=>{let r=db.transaction(STORE).objectStore(STORE).get("all");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});if(v){expenses=v.expenses||[];staff=v.staff||[];lastBackup=v.lastBackup||null;tombstones=v.tombstones||{}}}
+async function load(){let v=await new Promise((ok,no)=>{let r=db.transaction(STORE).objectStore(STORE).get("all");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});if(v){expenses=v.expenses||[];staff=v.staff||[];lastBackup=v.lastBackup||null;tombstones=v.tombstones||{};profile=v.profile||profile}}
 function backupReminder(){
  const w=$("backupWarn");
  const days=lastBackup?Math.floor((Date.now()-new Date(lastBackup).getTime())/864e5):null;
@@ -250,7 +252,7 @@ function renderReport(){
  let days={};arr.forEach(x=>(days[x.date]??=[]).push(x));
  let dayEntries=Object.entries(days);
  let period=(from||to)?`Période : ${from?new Date(from+"T12:00:00").toLocaleDateString("fr-FR"):"début"} au ${to?new Date(to+"T12:00:00").toLocaleDateString("fr-FR"):"aujourd’hui"}`:"Toutes les dates enregistrées";
- let html=`<div class="stats"><div class="stat">Total de la période<b>${money(total)}</b></div><div class="stat">Nombre de dépenses<b>${arr.length}</b></div><div class="stat">Justificatifs joints<b>${arr.filter(x=>x.photo).length} / ${arr.length}</b></div></div>`;
+ let html=`<p class="techLine">Technicien : ${profile.technicien?`<b>${esc(profile.technicien)}</b>`:'<span class="receipt-missing">non renseigné</span>'}</p><div class="stats"><div class="stat">Total de la période<b>${money(total)}</b></div><div class="stat">Nombre de dépenses<b>${arr.length}</b></div><div class="stat">Justificatifs joints<b>${arr.filter(x=>x.photo).length} / ${arr.length}</b></div></div>`;
  html+=`<section class="report-summary"><h3>Synthèse — catégories en colonnes, jours en lignes</h3><p class="muted">${esc(period)} · Montants TTC en euros</p>`;
  if(arr.length){
   html+=`<div class="matrix-wrap"><table class="matrix-table"><thead><tr><th>Jour</th>${categories.map(c=>`<th>${esc(c)}</th>`).join("")}<th>Total du jour</th></tr></thead><tbody>`;
@@ -291,6 +293,7 @@ function mealCount(x){if(!mealCategory(x.category))return 0;return Math.max(1,St
 const repasTxt=n=>`${n} repas`;
 function lodgingCategory(c){return ["Hôtel + petit déjeuner","Soirée étape"].includes(c)}
 function setMonth(offset){const d=new Date();const a=new Date(d.getFullYear(),d.getMonth()+offset,1),b=new Date(d.getFullYear(),d.getMonth()+offset+1,0);$("reportFrom").value=localDate(a);$("reportTo").value=localDate(b);renderReport()}
+$("techName").addEventListener("change",async()=>{profile={technicien:$("techName").value.trim(),updatedAt:nowIso()};await persist();renderReport()});
 $("thisMonth").onclick=()=>setMonth(0);$("lastMonth").onclick=()=>setMonth(-1);
 // Visionneuse plein écran (Safari bloque l'ouverture des photos data: dans un nouvel onglet).
 document.addEventListener("click",e=>{const img=e.target.closest("img.thumb,img.receipt-img");if(!img)return;$("viewerImg").src=img.src;$("viewer").classList.remove("hidden")});
@@ -377,10 +380,11 @@ async function buildPdfReport(){
  const heading=s=>{ensure(60);d.y-=8;d.text(s,M,d.y-14,13,true,"0.09 0.23 0.44");d.y-=26};
  // Page 1 : en-tête et chiffres clés
  d.page();
- d.rect(0,H-78,W,78,navy);
- d.text("GESTION FRAIS PRO — CS+",M,H-40,19,true,"1 1 1");
- d.text("Rapport détaillé des frais · "+period,M,H-60,10.5,false,"0.8 0.84 0.88");
- d.y=H-100;
+ d.rect(0,H-88,W,88,navy);
+ d.text("GESTION FRAIS PRO — CS+",M,H-36,19,true,"1 1 1");
+ d.text("Technicien : "+(profile.technicien||"non renseigné"),M,H-56,12,true,"1 1 1");
+ d.text("Rapport détaillé des frais · "+period,M,H-73,10.5,false,"0.8 0.84 0.88");
+ d.y=H-108;
  const stats=[["Total TTC",money(total)],["Nombre de dépenses",String(arr.length)],["Justificatifs photo",`${arr.filter(x=>x.photo).length} / ${arr.length}`]],bw=(CW-20)/3;
  stats.forEach(([l,v],i)=>{const x=M+i*(bw+10);d.rect(x,d.y-50,bw,50,light);d.text(l,x+10,d.y-17,9,false,muted);d.text(v,x+10,d.y-39,15,true)});
  d.y-=66;
@@ -431,10 +435,11 @@ async function buildPdfReport(){
   }else d.text("Le justificatif n’a pas pu être ajouté au PDF.",M,d.y-12,10,false,muted);
  }
  // Pied de page
- d.pages.forEach((p,i)=>{p.ops.push(`BT ${muted} rg /F1 8 Tf ${M} 22 Td ${pdfStr("GESTION FRAIS PRO — CS+ · Rapport "+period)} Tj ET`);const s=`Page ${i+1} / ${d.pages.length}`;p.ops.push(`BT ${muted} rg /F1 8 Tf ${(W-M-textW(s,8,false)).toFixed(2)} 22 Td ${pdfStr(s)} Tj ET`)});
+ d.pages.forEach((p,i)=>{p.ops.push(`BT ${muted} rg /F1 8 Tf ${M} 22 Td ${pdfStr("GESTION FRAIS PRO — CS+ · "+(profile.technicien?profile.technicien+" · ":"")+"Rapport "+period)} Tj ET`);const s=`Page ${i+1} / ${d.pages.length}`;p.ops.push(`BT ${muted} rg /F1 8 Tf ${(W-M-textW(s,8,false)).toFixed(2)} 22 Td ${pdfStr(s)} Tj ET`)});
  return d.build();
 }
 $("emailReport").onclick=async()=>{
+ if(!profile.technicien){alert("Indiquez d’abord le nom du technicien.");$("techName").focus();return}
  const btn=$("emailReport"),label=btn.textContent;
  btn.disabled=true;btn.textContent="Préparation du PDF…";
  let pdf;
@@ -445,9 +450,9 @@ $("emailReport").onclick=async()=>{
  let from=$("reportFrom").value,to=$("reportTo").value;
  const dates=expenses.map(x=>x.date).filter(d=>d&&(!from||d>=from)&&(!to||d<=to)).sort();
  from=from||dates[0];to=to||dates[dates.length-1];
- const subject=`Note de frais du ${frDate(from)} au ${frDate(to)}`;
- const body=`Bonjour,\n\nVeuillez trouver ci-joint la note de frais du ${frDate(from)} au ${frDate(to)}, avec le récapitulatif et les justificatifs.\n\nCordialement`;
- const filename=`${subject.replace(/\//g,"-")}.pdf`;
+ const subject=`Note de frais de ${profile.technicien} du ${frDate(from)} au ${frDate(to)}`;
+ const body=`Bonjour,\n\nVeuillez trouver ci-joint la note de frais de ${profile.technicien} du ${frDate(from)} au ${frDate(to)}, avec le récapitulatif et les justificatifs.\n\nCordialement`;
+ const filename=`${subject.replace(/[\/\\:*?"<>|]/g,"-")}.pdf`;
  const file=new File([pdf],filename,{type:"application/pdf"});
  if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
   try{await navigator.share({files:[file],title:subject,text:body})}
@@ -528,12 +533,12 @@ async function gh(path,opt={},accept="application/vnd.github+json"){
 function ghError(r,what){if(r.status===401)return"Clé d’accès refusée (expirée ou mal copiée).";if(r.status===403)return"Accès refusé : la clé doit avoir « Contents : Read and write ».";if(r.status===404)return"Dépôt introuvable : vérifiez le nom et que la clé y a accès.";return `Erreur GitHub ${r.status} (${what}).`}
 async function readRemote(){
  const r=await gh("data.json");
- if(r.status===404)return{data:{expenses:[],tombstones:{}},sha:null};
+ if(r.status===404)return{data:{expenses:[],tombstones:{},profile:null},sha:null};
  if(!r.ok)throw new Error(ghError(r,"lecture"));
  const j=await r.json();let txt;
  if(j.content&&j.encoding==="base64")txt=textFromB64(j.content);
  else{const raw=await gh("data.json",{},"application/vnd.github.raw+json");if(!raw.ok)throw new Error(ghError(raw,"lecture"));txt=await raw.text()}
- const d=JSON.parse(txt);return{data:{expenses:Array.isArray(d.expenses)?d.expenses:[],tombstones:d.tombstones||{}},sha:j.sha};
+ const d=JSON.parse(txt);return{data:{expenses:Array.isArray(d.expenses)?d.expenses:[],tombstones:d.tombstones||{},profile:d.profile||null},sha:j.sha};
 }
 async function downloadPhoto(file){
  const r=await gh(file.split("/").map(encodeURIComponent).join("/"),{},"application/vnd.github.raw+json");
@@ -555,6 +560,7 @@ async function syncNow(manual=false){
   for(let attempt=0;attempt<3;attempt++){
    const {data:remote,sha}=await readRemote();
    // Fusion des suppressions puis des dépenses
+   const prof=remote.profile&&(remote.profile.updatedAt||"")>(profile.updatedAt||"")?remote.profile:profile;
    const tomb={...remote.tombstones};for(const [id,t] of Object.entries(tombstones))if(!tomb[id]||t>tomb[id])tomb[id]=t;
    const L=new Map(expenses.map(x=>[x.id,x])),R=new Map(remote.expenses.map(x=>[x.id,x])),merged=[];
    for(const id of new Set([...L.keys(),...R.keys()])){
@@ -568,11 +574,11 @@ async function syncNow(manual=false){
    for(const x of merged){if(x.photo&&!x.photoFile){setSyncStatus(`Envoi des justificatifs… ${++n}`,"busy");x.photoFile=await uploadPhoto(x)}}
    n=0;
    for(const x of merged){if(x.photoFile&&!x.photo){setSyncStatus(`Réception des justificatifs… ${++n}`,"busy");x.photo=await downloadPhoto(x.photoFile)}}
-   const out=JSON.stringify({app:"GESTION FRAIS PRO",version:2,updated:nowIso(),tombstones:tomb,expenses:merged.map(({photo,...rest})=>rest)},null,1);
+   const out=JSON.stringify({app:"GESTION FRAIS PRO",version:2,updated:nowIso(),profile:prof,tombstones:tomb,expenses:merged.map(({photo,...rest})=>rest)},null,1);
    const r=await gh("data.json",{method:"PUT",body:JSON.stringify({message:"Synchronisation "+new Date().toLocaleString("fr-FR"),content:b64FromText(out),...(sha?{sha}:{})})});
    if(r.status===409||r.status===422){continue} // un autre appareil a écrit entre-temps : on recommence
    if(!r.ok)throw new Error(ghError(r,"enregistrement"));
-   expenses=merged.sort((a,b)=>b.date.localeCompare(a.date));tombstones=tomb;
+   expenses=merged.sort((a,b)=>b.date.localeCompare(a.date));tombstones=tomb;profile=prof;if(document.activeElement!==$("techName"))$("techName").value=profile.technicien||"";
    await persistLocal();
    syncCfg.last=nowIso();await cfgPut(syncCfg);
    setSyncStatus("Synchronisé · "+new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}),"ok");
@@ -610,6 +616,7 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 (async()=>{db=await dbOpen();await load();initSelects();$("date").value=localDate();if(!$("backupMonth").value)$("backupMonth").value=localDate().slice(0,7);if(!$("reportFrom").value&&!$("reportTo").value){const d=new Date();$("reportFrom").value=localDate(new Date(d.getFullYear(),d.getMonth(),1));$("reportTo").value=localDate(new Date(d.getFullYear(),d.getMonth()+1,0))}
  // Demande à Safari de ne pas effacer automatiquement les données locales.
  try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist()}catch{}
+ $("techName").value=profile.technicien||"";
  syncCfg=await cfgGet();renderSyncForm();
  dashboard();if(syncCfg)syncNow()})().catch(()=>alert("Le stockage local Safari est indisponible. Vérifiez les réglages de confidentialité de Safari."));
 </script>
