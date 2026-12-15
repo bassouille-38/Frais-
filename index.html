@@ -9,6 +9,8 @@
 :root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#182235;background:#f3f6fb}*{box-sizing:border-box}body{margin:0}header{background:#172554;color:white;padding:22px max(16px,calc((100% - 1100px)/2))}h1{margin:0;font-size:22px}header p{margin:5px 0 0;color:#cbd5e1}main{max-width:1100px;margin:22px auto;padding:0 15px}.tabs,.actions,.tools{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.tabs button{background:#e3e9f2;color:#24334d}.tabs button.active,button.primary{background:#2563eb;color:white}button{border:0;border-radius:8px;padding:10px 13px;font-weight:650;cursor:pointer}.panel{background:white;border:1px solid #dce3ee;border-radius:12px;padding:18px;margin:14px 0}.hidden{display:none!important}.notice{background:#eff6ff;border:1px solid #bfdbfe;border-radius:9px;padding:12px;font-size:13px;line-height:1.5}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.full{grid-column:1/-1}label{display:block;font-size:13px;font-weight:650;margin:0 0 5px}input,select,textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;background:white}textarea{min-height:70px}.muted{font-size:12px;color:#667085}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat{background:white;border:1px solid #dce3ee;border-radius:10px;padding:15px}.stat b{display:block;font-size:22px;margin-top:5px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:730px}td,th{padding:10px;border-bottom:1px solid #edf0f5;text-align:left;font-size:13px}th{background:#f8fafc}.danger{background:#fee4e2;color:#b42318}.secondary{background:#e8eef8;color:#24334d}.pill{background:#eef2ff;color:#3730a3;border-radius:15px;padding:4px 7px;font-size:11px}.thumb{width:48px;height:48px;object-fit:cover;border-radius:5px}.empty{text-align:center;padding:25px;color:#667085}.preview img{width:85px;height:85px;object-fit:cover;border-radius:8px;margin:6px 5px 0 0}.dangerNote{background:#fff7ed;border:1px solid #fed7aa;border-radius:9px;padding:12px;font-size:13px}@media(max-width:650px){.grid,.stats{grid-template-columns:1fr}.panel{padding:13px}}
 .stats{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
 .listTotal{margin:4px 0 10px;font-size:14px}
+.syncBadge,.syncStatus{font-size:13px;padding:8px 12px;border-radius:9px;margin:10px 0;background:#eef2ff;color:#3730a3}
+[data-kind=ok]{background:#ecfdf3;color:#067647}[data-kind=err]{background:#fee4e2;color:#b42318}[data-kind=warn]{background:#fef3c7;color:#92400e}
 .backupWarn{background:#fef3c7;border:1px solid #fcd34d;border-radius:9px;padding:12px;font-size:13px;margin:12px 0}
 .receipt-meta{font-size:13px;margin:0 0 3mm;line-height:1.4}
 .receipt-meta b{font-size:14px}
@@ -157,7 +159,8 @@
 }
 </style>
 <header><h1>GESTION FRAIS PRO</h1><p>CS+ · Application locale sur cet appareil</p></header><main>
-<div class="notice"><b>Stockage local :</b> les données et justificatifs restent dans Safari sur cet appareil. Aucun hébergeur, serveur ou compte n'est utilisé. Faites régulièrement une sauvegarde dans l'onglet « Sauvegarde ».</div>
+<div class="notice"><b>Stockage :</b> les données et justificatifs sont enregistrés sur cet appareil et, si la synchronisation est activée (onglet « Sauvegarde »), dans votre dépôt GitHub privé pour vos autres appareils.</div>
+<div id="syncBadge" class="syncBadge hidden noPrint"></div>
 <div id="backupWarn" class="backupWarn hidden"></div>
 <nav class="tabs noPrint"><button class="active" data-tab="dash">Tableau de bord</button><button data-tab="new">Nouvelle dépense</button><button data-tab="list">Notes de frais</button><button data-tab="report">Rapport détaillé</button><button data-tab="backup">Sauvegarde</button></nav>
 <section id="dash" class="view"><div class="stats"><div class="stat">Ce mois-ci<b id="monthTotal">0,00 €</b></div><div class="stat">Total des dépenses<b id="total">0,00 €</b></div><div class="stat">Nombre de notes<b id="count">0</b></div><div class="stat">À vérifier<b id="pending">0</b></div></div><div class="panel"><h2>Dernières dépenses</h2><div id="recent"></div></div></section>
@@ -181,19 +184,29 @@
 <div id="reportContent"></div>
 </div></section>
 
-<section id="backup" class="view hidden"><div class="panel"><h2>Sauvegarde et restauration</h2><p>La sauvegarde inclut les dépenses et les photos des justificatifs.</p><div class="actions"><button class="primary" id="backupBtn">Télécharger la sauvegarde complète</button><label class="secondary" style="padding:10px;border-radius:8px;cursor:pointer">Restaurer une sauvegarde complète<input id="restore" type="file" accept=".json,application/json" hidden></label></div><hr style="border:0;border-top:1px solid #e5e7eb;margin:18px 0"><h3>Sauvegarde mensuelle</h3><p class="muted">Exportez un seul mois. À l’importation, les dépenses déjà présentes ne seront pas ajoutées une deuxième fois.</p><div class="grid"><div><label for="backupMonth">Mois à sauvegarder / importer</label><input id="backupMonth" type="month"></div><div class="actions" style="align-items:end"><button class="primary" id="backupMonthBtn">Exporter ce mois</button><label class="secondary" style="padding:10px;border-radius:8px;cursor:pointer">Importer ce mois<input id="restoreMonth" type="file" accept=".json,application/json" hidden></label></div></div><div id="monthBackupMessage" class="muted" aria-live="polite"></div><div class="dangerNote">Attention : si vous effacez les données de Safari, les données locales peuvent être perdues. Faites régulièrement une sauvegarde complète. L’import mensuel ajoute uniquement les dépenses manquantes et conserve les autres mois.</div></div></section>
+<section id="backup" class="view hidden"><div class="panel"><h2>Synchronisation entre appareils</h2>
+<div id="syncSetup"><p class="muted">Vos notes et justificatifs sont copiés dans un dépôt GitHub <b>privé</b> et retrouvés sur chacun de vos appareils. À faire une fois sur chaque appareil.</p>
+<div class="grid"><div><label for="syncOwner">Compte GitHub</label><input id="syncOwner" value="bassouille-38" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+<div><label for="syncRepo">Dépôt privé des données</label><input id="syncRepo" value="frais-donnees" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+<div class="full"><label for="syncToken">Clé d’accès (commence par github_pat_)</label><input id="syncToken" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="github_pat_…"></div></div>
+<div class="actions"><button class="primary" id="syncConnect">Activer la synchronisation</button></div></div>
+<div id="syncOn" class="hidden"><p>Synchronisé avec le dépôt <b id="syncWhere"></b>. Les changements sont envoyés automatiquement et récupérés à chaque ouverture.</p>
+<div class="actions"><button class="primary" id="syncBtn">Synchroniser maintenant</button><button class="secondary" id="syncOff">Désactiver sur cet appareil</button></div></div>
+<p id="syncStatus" class="syncStatus" aria-live="polite"></p></div><div class="panel"><h2>Sauvegarde et restauration</h2><p>La sauvegarde inclut les dépenses et les photos des justificatifs.</p><div class="actions"><button class="primary" id="backupBtn">Télécharger la sauvegarde complète</button><label class="secondary" style="padding:10px;border-radius:8px;cursor:pointer">Restaurer une sauvegarde complète<input id="restore" type="file" accept=".json,application/json" hidden></label></div><hr style="border:0;border-top:1px solid #e5e7eb;margin:18px 0"><h3>Sauvegarde mensuelle</h3><p class="muted">Exportez un seul mois. À l’importation, les dépenses déjà présentes ne seront pas ajoutées une deuxième fois.</p><div class="grid"><div><label for="backupMonth">Mois à sauvegarder / importer</label><input id="backupMonth" type="month"></div><div class="actions" style="align-items:end"><button class="primary" id="backupMonthBtn">Exporter ce mois</button><label class="secondary" style="padding:10px;border-radius:8px;cursor:pointer">Importer ce mois<input id="restoreMonth" type="file" accept=".json,application/json" hidden></label></div></div><div id="monthBackupMessage" class="muted" aria-live="polite"></div><div class="dangerNote">Attention : si vous effacez les données de Safari, les données locales peuvent être perdues. Faites régulièrement une sauvegarde complète. L’import mensuel ajoute uniquement les dépenses manquantes et conserve les autres mois.</div></div></section>
 </main>
 <div id="viewer" class="hidden" role="dialog" aria-label="Justificatif"><button type="button" id="viewerClose">Fermer</button><img id="viewerImg" alt="Justificatif"></div>
 <script>
 const CATS=["Hôtel + petit déjeuner","Soirée étape","Repas du midi","Repas du soir","Carburant","Péage / Parking","Entretien véhicule","Autoroute","Location véhicule","Outillage","Poste","Mobile","QUALIT","ENR","QUALIBAT","QUALIPV","Divers"];
-const DB="CSPlusFraisDB",STORE="main";let db,expenses=[],staff=[],photoData=null,lastBackup=null,listed=[];
+const DB="CSPlusFraisDB",STORE="main";let db,expenses=[],staff=[],photoData=null,lastBackup=null,listed=[],tombstones={};
 // Date du jour en heure locale (toISOString donnait la date UTC : la veille entre minuit et 1 h/2 h en France).
 const localDate=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 const frDate=s=>new Date(s+"T12:00:00").toLocaleDateString("fr-FR");
 const $=x=>document.getElementById(x), money=n=>new Intl.NumberFormat("fr-FR",{style:"currency",currency:"EUR"}).format(+n||0), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function dbOpen(){return new Promise((ok,no)=>{let r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE,{keyPath:"id"});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
-function persist(){return new Promise((ok,no)=>{let t=db.transaction(STORE,"readwrite");t.objectStore(STORE).put({id:"all",expenses,staff,lastBackup});t.oncomplete=ok;t.onerror=()=>no(t.error)})}
-async function load(){let v=await new Promise((ok,no)=>{let r=db.transaction(STORE).objectStore(STORE).get("all");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});if(v){expenses=v.expenses||[];staff=v.staff||[];lastBackup=v.lastBackup||null}}
+function persistLocal(){return new Promise((ok,no)=>{let t=db.transaction(STORE,"readwrite");t.objectStore(STORE).put({id:"all",expenses,staff,lastBackup,tombstones});t.oncomplete=ok;t.onerror=()=>no(t.error)})}
+// Chaque enregistrement local déclenche une synchronisation (si elle est activée).
+async function persist(){await persistLocal();if(typeof scheduleSync==="function")scheduleSync()}
+async function load(){let v=await new Promise((ok,no)=>{let r=db.transaction(STORE).objectStore(STORE).get("all");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});if(v){expenses=v.expenses||[];staff=v.staff||[];lastBackup=v.lastBackup||null;tombstones=v.tombstones||{}}}
 function backupReminder(){
  const w=$("backupWarn");
  const days=lastBackup?Math.floor((Date.now()-new Date(lastBackup).getTime())/864e5):null;
@@ -219,13 +232,13 @@ function reset(){ $("expenseForm").reset();$("editId").value="";$("date").value=
 $("cancel").onclick=()=>{const editing=!!$("editId").value;reset();if(editing)tab("list")};
 $("expenseForm").onsubmit=async e=>{e.preventDefault();let id=$("editId").value||crypto.randomUUID(),old=expenses.find(x=>x.id===id);
  let dup=expenses.find(a=>a.id!==id&&a.date===$("date").value&&a.category===$("category").value&&Math.abs(a.amount-(+$("amount").value))<.005);
- if(dup&&!confirm(`Une dépense identique existe déjà (${frDate(dup.date)}, ${dup.category}, ${money(dup.amount)}).\nEnregistrer quand même ?`))return;let x={id,date:$("date").value,category:$("category").value,amount:+$("amount").value,participants:needsPeople()?$("participants").value:"",description:$("description").value,photo:photoData||null,status:old?.status||"À vérifier"};expenses=old?expenses.map(a=>a.id===id?x:a):[x,...expenses];await persist();reset();tab("list")};
+ if(dup&&!confirm(`Une dépense identique existe déjà (${frDate(dup.date)}, ${dup.category}, ${money(dup.amount)}).\nEnregistrer quand même ?`))return;let x={id,date:$("date").value,category:$("category").value,amount:+$("amount").value,participants:needsPeople()?$("participants").value:"",description:$("description").value,photo:photoData||null,photoFile:old&&old.photo===photoData?old.photoFile||null:null,status:old?.status||"À vérifier",updatedAt:nowIso()};expenses=old?expenses.map(a=>a.id===id?x:a):[x,...expenses];await persist();reset();tab("list")};
 function tableHTML(arr,full){return `<div class="tablewrap"><table><thead><tr><th>Date</th><th>Catégorie / participants</th><th>Montant</th><th>Justificatif</th>${full?'<th>Statut</th><th>Actions</th>':''}</tr></thead><tbody>${arr.map(x=>`<tr><td>${esc(frDate(x.date))}</td><td><span class="pill">${esc(x.category)}</span>${x.participants?`<div class="muted">${mealCategory(x.category)?"Participants":"Personnes hébergées"} : ${esc(x.participants)}</div>`:""}${x.description?`<div class="muted">${esc(x.description)}</div>`:""}</td><td><b>${money(x.amount)}</b></td><td>${x.photo?`<img class="thumb" src="${x.photo}" alt="Justificatif">`:"—"}</td>${full?`<td><select onchange="statusSet('${x.id}',this.value)">${["À vérifier","Validée","Remboursée","Refusée"].map(s=>`<option ${x.status===s?"selected":""}>${s}</option>`).join("")}</select></td><td><button class="secondary" onclick="edit('${x.id}')">Modifier</button> <button class="danger" onclick="del('${x.id}')">Supprimer</button></td>`:""}</tr>`).join("")}</tbody></table></div>`}
 function dashboard(){const m=localDate().slice(0,7);$("monthTotal").textContent=money(expenses.filter(x=>String(x.date).slice(0,7)===m).reduce((a,x)=>a+(+x.amount||0),0));backupReminder();$("total").textContent=money(expenses.reduce((a,x)=>a+x.amount,0));$("count").textContent=expenses.length;$("pending").textContent=expenses.filter(x=>x.status==="À vérifier").length;$("recent").innerHTML=expenses.length?tableHTML([...expenses].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5),false):'<div class="empty">Aucune dépense enregistrée.</div>'}
 function renderList(){let q=$("search").value.toLowerCase(),c=$("filterCat").value,s=$("filterStatus").value,a=expenses.filter(x=>(!c||x.category===c)&&(!s||x.status===s)&&[x.category,x.description,x.participants].join(" ").toLowerCase().includes(q)).sort((a,b)=>b.date.localeCompare(a.date));listed=a;$("listTotal").innerHTML=a.length?`<b>${a.length}</b> dépense(s) affichée(s) · total <b>${money(a.reduce((n,x)=>n+(+x.amount||0),0))}</b>`:"";$("table").innerHTML=a.length?tableHTML(a,true):'<div class="empty">Aucune dépense trouvée.</div>'}
 ["search","filterCat","filterStatus"].forEach(id=>$(id).addEventListener(id==="search"?"input":"change",renderList));
-window.statusSet=async(id,s)=>{expenses=expenses.map(x=>x.id===id?{...x,status:s}:x);await persist();renderList();dashboard()};
-window.del=async id=>{if(confirm("Supprimer cette dépense et son justificatif ?")){expenses=expenses.filter(x=>x.id!==id);await persist();renderList();dashboard()}};
+window.statusSet=async(id,s)=>{expenses=expenses.map(x=>x.id===id?{...x,status:s,updatedAt:nowIso()}:x);await persist();renderList();dashboard()};
+window.del=async id=>{if(confirm("Supprimer cette dépense et son justificatif ?")){expenses=expenses.filter(x=>x.id!==id);tombstones[id]=nowIso();await persist();renderList();dashboard()}};
 window.edit=id=>{let x=expenses.find(a=>a.id===id);tab("new");$("editId").value=id;$("date").value=x.date;$("category").value=x.category;$("category").onchange();$("amount").value=x.amount;$("participants").value=x.participants||"";$("description").value=x.description||"";photoData=x.photo||null;showPreview();$("formTitle").textContent="Modifier une note de frais"};
 function renderReport(){
  let from=$("reportFrom").value,to=$("reportTo").value;
@@ -451,7 +464,7 @@ function download(data,name,type){let u=URL.createObjectURL(new Blob([data],{typ
 $("csv").onclick=()=>{let src=listed.length?listed:expenses;let rows=[["Date","Catégorie","Montant EUR","Participants / personnes hébergées","Commentaire","Statut","Justificatif"],...[...src].sort((a,b)=>a.date.localeCompare(b.date)).map(x=>[frDate(x.date),x.category,(+x.amount||0).toFixed(2).replace(".",","),x.participants,x.description,x.status,x.photo?"Oui":"Non"])];download("\ufeff"+rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(";")).join("\r\n"),"CSplus-notes-de-frais.csv","text/csv;charset=utf-8")};
 $("print").onclick=()=>window.print();
 $("backupBtn").onclick=async()=>{download(JSON.stringify({app:"GESTION FRAIS PRO",company:"CS+",expenses,staff,version:1},null,2),`CSplus-sauvegarde-complete-${localDate()}.json`,"application/json");await markBackup()};
-$("restore").onchange=async e=>{try{let d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d.expenses)||!Array.isArray(d.staff))throw 0;if(confirm("Remplacer toutes les données actuelles ?")){expenses=d.expenses;staff=d.staff;await persist();initSelects();dashboard();alert("Sauvegarde restaurée.")}}catch{alert("Sauvegarde invalide.")}e.target.value=""};
+$("restore").onchange=async e=>{try{let d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d.expenses)||!Array.isArray(d.staff))throw 0;if(confirm("Remplacer toutes les données actuelles ?")){const t=nowIso();expenses=d.expenses.map(x=>({...x,photoFile:null,updatedAt:t}));staff=d.staff;await persist();initSelects();dashboard();alert("Sauvegarde restaurée.")}}catch{alert("Sauvegarde invalide.")}e.target.value=""};
 
 // Sauvegarde mensuelle : l'identifiant protège contre la réimportation du même fichier.
 // Une empreinte du contenu évite aussi de réimporter une dépense identique ayant un autre identifiant.
@@ -485,7 +498,7 @@ $("restoreMonth").onchange=async e=>{
    additions.push(item);existingIds.add(item.id);existingFingerprints.add(fp);
   }
   if(additions.length){
-   expenses=[...expenses,...additions];
+   const t=nowIso();expenses=[...expenses,...additions.map(x=>({...x,photoFile:null,updatedAt:t}))];
    await persist();dashboard();renderList();renderReport();
   }
   $("backupMonth").value=month;
@@ -496,10 +509,109 @@ $("restoreMonth").onchange=async e=>{
  }
  e.target.value="";
 };
+// ===== Synchronisation entre appareils via un dépôt GitHub privé =====
+// data.json contient les dépenses (sans photos) ; chaque photo est un fichier photos/<id>-<empreinte>.jpg.
+// À chaque synchronisation : lecture du dépôt, fusion (la modification la plus récente gagne), envoi du résultat.
+let syncCfg=null,syncing=false,syncAgain=false,syncTimer=null;
+const nowIso=()=>new Date().toISOString();
+function cfgGet(){return new Promise(ok=>{try{let r=db.transaction(STORE).objectStore(STORE).get("sync");r.onsuccess=()=>ok(r.result||null);r.onerror=()=>ok(null)}catch{ok(null)}})}
+function cfgPut(v){return new Promise((ok,no)=>{let t=db.transaction(STORE,"readwrite"),s=t.objectStore(STORE);v?s.put({id:"sync",...v}):s.delete("sync");t.oncomplete=ok;t.onerror=()=>no(t.error)})}
+function setSyncStatus(msg,kind=""){const el=$("syncStatus");if(!el)return;el.textContent=msg;el.dataset.kind=kind;$("syncBadge").textContent=msg;$("syncBadge").dataset.kind=kind;$("syncBadge").classList.toggle("hidden",!syncCfg)}
+function b64FromBytes(bytes){let s="";for(let i=0;i<bytes.length;i+=0x8000)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));return btoa(s)}
+const b64FromText=t=>b64FromBytes(new TextEncoder().encode(t));
+const textFromB64=b=>{const bin=atob(b.replace(/\s/g,"")),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new TextDecoder().decode(u)};
+function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i+=7){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)+s.length.toString(36)}
+async function gh(path,opt={},accept="application/vnd.github+json"){
+ const r=await fetch(`https://api.github.com/repos/${encodeURIComponent(syncCfg.owner)}/${encodeURIComponent(syncCfg.repo)}/contents/${path}`,{cache:"no-store",...opt,headers:{Authorization:"Bearer "+syncCfg.token,Accept:accept,"X-GitHub-Api-Version":"2022-11-28",...(opt.body?{"Content-Type":"application/json"}:{})}});
+ return r;
+}
+function ghError(r,what){if(r.status===401)return"Clé d’accès refusée (expirée ou mal copiée).";if(r.status===403)return"Accès refusé : la clé doit avoir « Contents : Read and write ».";if(r.status===404)return"Dépôt introuvable : vérifiez le nom et que la clé y a accès.";return `Erreur GitHub ${r.status} (${what}).`}
+async function readRemote(){
+ const r=await gh("data.json");
+ if(r.status===404)return{data:{expenses:[],tombstones:{}},sha:null};
+ if(!r.ok)throw new Error(ghError(r,"lecture"));
+ const j=await r.json();let txt;
+ if(j.content&&j.encoding==="base64")txt=textFromB64(j.content);
+ else{const raw=await gh("data.json",{},"application/vnd.github.raw+json");if(!raw.ok)throw new Error(ghError(raw,"lecture"));txt=await raw.text()}
+ const d=JSON.parse(txt);return{data:{expenses:Array.isArray(d.expenses)?d.expenses:[],tombstones:d.tombstones||{}},sha:j.sha};
+}
+async function downloadPhoto(file){
+ const r=await gh(file.split("/").map(encodeURIComponent).join("/"),{},"application/vnd.github.raw+json");
+ if(!r.ok)return null;const blob=await r.blob();
+ return await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.onerror=()=>ok(null);fr.readAsDataURL(new Blob([blob],{type:"image/jpeg"}))});
+}
+async function uploadPhoto(x){
+ const file=`photos/${x.id}-${hashStr(x.photo)}.jpg`;
+ const r=await gh(file,{method:"PUT",body:JSON.stringify({message:"Justificatif "+(x.date||""),content:x.photo.split(",")[1]})});
+ if(r.ok||r.status===422)return file; // 422 : le fichier existe déjà (même photo)
+ throw new Error(ghError(r,"envoi photo"));
+}
+async function syncNow(manual=false){
+ if(!syncCfg)return;
+ if(syncing){syncAgain=true;return}
+ if(!navigator.onLine){setSyncStatus("Hors connexion · synchronisation au retour du réseau","warn");return}
+ syncing=true;setSyncStatus("Synchronisation…","busy");
+ try{
+  for(let attempt=0;attempt<3;attempt++){
+   const {data:remote,sha}=await readRemote();
+   // Fusion des suppressions puis des dépenses
+   const tomb={...remote.tombstones};for(const [id,t] of Object.entries(tombstones))if(!tomb[id]||t>tomb[id])tomb[id]=t;
+   const L=new Map(expenses.map(x=>[x.id,x])),R=new Map(remote.expenses.map(x=>[x.id,x])),merged=[];
+   for(const id of new Set([...L.keys(),...R.keys()])){
+    const l=L.get(id),r=R.get(id);let x;
+    if(l&&(!r||(l.updatedAt||"")>=(r.updatedAt||"")))x=l;
+    else x={...r,photo:(l&&l.photo&&l.photoFile&&l.photoFile===r.photoFile)?l.photo:null};
+    if(tomb[id]&&tomb[id]>=(x.updatedAt||""))continue;
+    merged.push(x);
+   }
+   let n=0;
+   for(const x of merged){if(x.photo&&!x.photoFile){setSyncStatus(`Envoi des justificatifs… ${++n}`,"busy");x.photoFile=await uploadPhoto(x)}}
+   n=0;
+   for(const x of merged){if(x.photoFile&&!x.photo){setSyncStatus(`Réception des justificatifs… ${++n}`,"busy");x.photo=await downloadPhoto(x.photoFile)}}
+   const out=JSON.stringify({app:"GESTION FRAIS PRO",version:2,updated:nowIso(),tombstones:tomb,expenses:merged.map(({photo,...rest})=>rest)},null,1);
+   const r=await gh("data.json",{method:"PUT",body:JSON.stringify({message:"Synchronisation "+new Date().toLocaleString("fr-FR"),content:b64FromText(out),...(sha?{sha}:{})})});
+   if(r.status===409||r.status===422){continue} // un autre appareil a écrit entre-temps : on recommence
+   if(!r.ok)throw new Error(ghError(r,"enregistrement"));
+   expenses=merged.sort((a,b)=>b.date.localeCompare(a.date));tombstones=tomb;
+   await persistLocal();
+   syncCfg.last=nowIso();await cfgPut(syncCfg);
+   setSyncStatus("Synchronisé · "+new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}),"ok");
+   refreshViews();
+   return true;
+  }
+  throw new Error("Conflit répété avec un autre appareil, réessayez.");
+ }catch(err){
+  const msg=err&&err.message&&!/fetch|network|load failed/i.test(err.message)?err.message:"Réseau indisponible";
+  setSyncStatus("Non synchronisé · "+msg,"err");if(manual)alert("Synchronisation impossible : "+msg);return false;
+ }finally{syncing=false;if(syncAgain){syncAgain=false;scheduleSync(500)}}
+}
+function scheduleSync(delay=2500){if(!syncCfg)return;clearTimeout(syncTimer);syncTimer=setTimeout(()=>syncNow(),delay)}
+function refreshViews(){const v=document.querySelector(".view:not(.hidden)")?.id;dashboard();if(v==="list")renderList();if(v==="report")renderReport()}
+function renderSyncForm(){
+ const on=!!syncCfg;
+ $("syncSetup").classList.toggle("hidden",on);$("syncOn").classList.toggle("hidden",!on);
+ if(on)$("syncWhere").textContent=`${syncCfg.owner}/${syncCfg.repo}`;
+ else setSyncStatus("Synchronisation désactivée");
+}
+$("syncConnect").onclick=async()=>{
+ const owner=$("syncOwner").value.trim(),repo=$("syncRepo").value.trim(),token=$("syncToken").value.trim();
+ if(!owner||!repo||!token){alert("Renseignez le compte, le dépôt et la clé d’accès.");return}
+ syncCfg={owner,repo,token};
+ const btn=$("syncConnect");btn.disabled=true;btn.textContent="Connexion…";
+ const ok=await syncNow(true);
+ btn.disabled=false;btn.textContent="Activer la synchronisation";
+ if(ok){await cfgPut(syncCfg);$("syncToken").value="";renderSyncForm();alert("Synchronisation activée. Vos notes sont maintenant partagées avec vos autres appareils.")}
+ else syncCfg=null;
+};
+$("syncBtn").onclick=()=>syncNow(true);
+$("syncOff").onclick=async()=>{if(!confirm("Désactiver la synchronisation sur cet appareil ? Les notes restent enregistrées ici et dans le dépôt."))return;syncCfg=null;await cfgPut(null);renderSyncForm();$("syncBadge").classList.add("hidden")};
+window.addEventListener("online",()=>scheduleSync(500));
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")scheduleSync(300)});
 (async()=>{db=await dbOpen();await load();initSelects();$("date").value=localDate();if(!$("backupMonth").value)$("backupMonth").value=localDate().slice(0,7);if(!$("reportFrom").value&&!$("reportTo").value){const d=new Date();$("reportFrom").value=localDate(new Date(d.getFullYear(),d.getMonth(),1));$("reportTo").value=localDate(new Date(d.getFullYear(),d.getMonth()+1,0))}
  // Demande à Safari de ne pas effacer automatiquement les données locales.
  try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist()}catch{}
- dashboard()})().catch(()=>alert("Le stockage local Safari est indisponible. Vérifiez les réglages de confidentialité de Safari."));
+ syncCfg=await cfgGet();renderSyncForm();
+ dashboard();if(syncCfg)syncNow()})().catch(()=>alert("Le stockage local Safari est indisponible. Vérifiez les réglages de confidentialité de Safari."));
 </script>
 <script>
 if ("serviceWorker" in navigator) {
