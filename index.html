@@ -241,15 +241,17 @@ function renderReport(){
  html+=`<section class="report-summary"><h3>Synthèse — catégories en colonnes, jours en lignes</h3><p class="muted">${esc(period)} · Montants TTC en euros</p>`;
  if(arr.length){
   html+=`<div class="matrix-wrap"><table class="matrix-table"><thead><tr><th>Jour</th>${categories.map(c=>`<th>${esc(c)}</th>`).join("")}<th>Total du jour</th></tr></thead><tbody>`;
-  let catTotals=Object.fromEntries(categories.map(c=>[c,0]));
+  let catTotals=Object.fromEntries(categories.map(c=>[c,0])),catMeals=Object.fromEntries(categories.map(c=>[c,0]));
   for(let [day,items] of dayEntries){
    let sums=Object.fromEntries(categories.map(c=>[c,0]));
-   items.forEach(x=>{if(Object.prototype.hasOwnProperty.call(sums,x.category)){sums[x.category]+=(+x.amount||0);catTotals[x.category]+=(+x.amount||0)}});
+   let meals=Object.fromEntries(categories.map(c=>[c,0]));
+   items.forEach(x=>{if(Object.prototype.hasOwnProperty.call(sums,x.category)){sums[x.category]+=(+x.amount||0);catTotals[x.category]+=(+x.amount||0);meals[x.category]+=mealCount(x);catMeals[x.category]+=mealCount(x)}});
    let dayTotal=items.reduce((n,x)=>n+(+x.amount||0),0);
    let label=`${day.slice(8,10)}/${day.slice(5,7)}`;
-   html+=`<tr><td><b>${esc(label)}</b></td>${categories.map(c=>`<td>${sums[c]?money(sums[c]):"—"}</td>`).join("")}<td><b>${money(dayTotal)}</b></td></tr>`;
+   html+=`<tr><td><b>${esc(label)}</b></td>${categories.map(c=>`<td>${sums[c]?money(sums[c]):"—"}${meals[c]?`<div class="muted">${repasTxt(meals[c])}</div>`:""}</td>`).join("")}<td><b>${money(dayTotal)}</b></td></tr>`;
   }
-  html+=`</tbody><tfoot><tr class="grand-total"><td>TOTAL PAR CATÉGORIE</td>${categories.map(c=>`<td>${money(catTotals[c])}</td>`).join("")}<td>${money(total)}</td></tr></tfoot></table></div>`;
+  const totalMeals=Object.values(catMeals).reduce((a,b)=>a+b,0);
+  html+=`</tbody><tfoot><tr class="grand-total"><td>TOTAL PAR CATÉGORIE</td>${categories.map(c=>`<td>${money(catTotals[c])}${catMeals[c]?`<div>${repasTxt(catMeals[c])}</div>`:""}</td>`).join("")}<td>${money(total)}${totalMeals?`<div>${repasTxt(totalMeals)}</div>`:""}</td></tr></tfoot></table></div>`;
  }else html+='<div class="empty">Aucune dépense sur cette période.</div>';
  html+='</section>';
  if(dayEntries.length){
@@ -271,6 +273,9 @@ function renderReport(){
  $("reportContent").innerHTML=html;
 }
 function mealCategory(c){return ["Repas du midi","Repas du soir"].includes(c)}
+// Nombre de repas d'une note : un par participant nommé (séparés par virgule, point-virgule, « et » ou retour à la ligne), 1 si aucun nom.
+function mealCount(x){if(!mealCategory(x.category))return 0;return Math.max(1,String(x.participants||"").split(/[,;\n]|\s+et\s+/i).map(s=>s.trim()).filter(Boolean).length)}
+const repasTxt=n=>`${n} repas`;
 function lodgingCategory(c){return ["Hôtel + petit déjeuner","Soirée étape"].includes(c)}
 function setMonth(offset){const d=new Date();const a=new Date(d.getFullYear(),d.getMonth()+offset,1),b=new Date(d.getFullYear(),d.getMonth()+offset+1,0);$("reportFrom").value=localDate(a);$("reportTo").value=localDate(b);renderReport()}
 $("thisMonth").onclick=()=>setMonth(0);$("lastMonth").onclick=()=>setMonth(-1);
@@ -368,10 +373,11 @@ async function buildPdfReport(){
  d.y-=66;
  // Synthèse par catégorie
  heading("Synthèse par catégorie");
- const catRow=(label,amount,bold,fill)=>{ensure(20);if(fill)d.rect(M,d.y-18,CW,18,fill);d.text(label,M+6,d.y-13,10,bold);d.textRight(amount,M+CW-6,d.y-13,10,bold);d.line(M,d.y-18,M+CW,d.y-18);d.y-=18};
- catRow("Catégorie","Total TTC",true,light);
- categories.forEach(c=>catRow(c,money(arr.filter(x=>x.category===c).reduce((n,x)=>n+(+x.amount||0),0)),false));
- catRow("TOTAL GÉNÉRAL",money(total),true,"0.93 0.95 1");
+ const catRow=(label,amount,bold,fill,meals="")=>{ensure(20);if(fill)d.rect(M,d.y-18,CW,18,fill);d.text(label,M+6,d.y-13,10,bold);if(meals)d.textRight(meals,M+CW-130,d.y-13,10,bold);d.textRight(amount,M+CW-6,d.y-13,10,bold);d.line(M,d.y-18,M+CW,d.y-18);d.y-=18};
+ const allMeals=arr.reduce((n,x)=>n+mealCount(x),0);
+ catRow("Catégorie","Total TTC",true,light,allMeals?"Nombre de repas":"");
+ categories.forEach(c=>{const its=arr.filter(x=>x.category===c),m=its.reduce((n,x)=>n+mealCount(x),0);catRow(c,money(its.reduce((n,x)=>n+(+x.amount||0),0)),false,null,m?String(m):"")});
+ catRow("TOTAL GÉNÉRAL",money(total),true,"0.93 0.95 1",allMeals?String(allMeals):"");
  // Liste chronologique
  heading("Liste des dépenses");
  const cols=[{t:"Date",w:62},{t:"Catégorie",w:118},{t:"Détail",w:CW-62-118-72},{t:"Montant",w:72,r:true}];
