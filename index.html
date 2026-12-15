@@ -428,17 +428,21 @@ $("emailReport").onclick=async()=>{
  try{pdf=await buildPdfReport()}catch(err){alert("Le PDF n’a pas pu être créé.");console.error(err)}
  finally{btn.disabled=false;btn.textContent=label}
  if(!pdf)return;
- const from=$("reportFrom").value,to=$("reportTo").value;
- const period=(from||to)?`du ${from?frDate(from):"début"} au ${to?frDate(to):"aujourd’hui"}`:"toutes les dates";
- const filename=`CSplus-rapport-frais-${from||"debut"}-au-${to||localDate()}.pdf`;
+ // Dates du mail : celles choisies, sinon la première et la dernière dépense de la période.
+ let from=$("reportFrom").value,to=$("reportTo").value;
+ const dates=expenses.map(x=>x.date).filter(d=>d&&(!from||d>=from)&&(!to||d<=to)).sort();
+ from=from||dates[0];to=to||dates[dates.length-1];
+ const subject=`Note de frais du ${frDate(from)} au ${frDate(to)}`;
+ const body=`Bonjour,\n\nVeuillez trouver ci-joint la note de frais du ${frDate(from)} au ${frDate(to)}, avec le récapitulatif et les justificatifs.\n\nCordialement`;
+ const filename=`${subject.replace(/\//g,"-")}.pdf`;
  const file=new File([pdf],filename,{type:"application/pdf"});
  if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
-  try{await navigator.share({files:[file],title:"Rapport détaillé des frais CS+"})}
+  try{await navigator.share({files:[file],title:subject,text:body})}
   catch(err){if(err&&err.name!=="AbortError"){download(pdf,filename,"application/pdf");alert("Le partage n’a pas pu s’ouvrir. Le PDF a été téléchargé : joignez-le à votre e-mail.")}}
  }else{
   download(pdf,filename,"application/pdf");
   alert("Le rapport PDF a été téléchargé. Joignez le fichier « "+filename+" » à votre e-mail.");
-  window.location.href=`mailto:?subject=${encodeURIComponent("Rapport détaillé des frais CS+")}&body=${encodeURIComponent(`Bonjour,\n\nVeuillez trouver ci-joint le rapport détaillé des frais (${period}), avec le récapitulatif et les justificatifs.\n\nCordialement`)}`;
+  window.location.href=`mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
  }
 };
 $("printReport").onclick=()=>window.print();
