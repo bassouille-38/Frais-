@@ -1,0 +1,503 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>GESTION FRAIS PRO — CS+</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CS+ Frais">
+<meta name="application-name" content="CS+ Frais">
+<meta name="theme-color" content="#172554"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#182235;background:#f3f6fb}*{box-sizing:border-box}body{margin:0}header{background:#172554;color:white;padding:22px max(16px,calc((100% - 1100px)/2))}h1{margin:0;font-size:22px}header p{margin:5px 0 0;color:#cbd5e1}main{max-width:1100px;margin:22px auto;padding:0 15px}.tabs,.actions,.tools{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.tabs button{background:#e3e9f2;color:#24334d}.tabs button.active,button.primary{background:#2563eb;color:white}button{border:0;border-radius:8px;padding:10px 13px;font-weight:650;cursor:pointer}.panel{background:white;border:1px solid #dce3ee;border-radius:12px;padding:18px;margin:14px 0}.hidden{display:none!important}.notice{background:#eff6ff;border:1px solid #bfdbfe;border-radius:9px;padding:12px;font-size:13px;line-height:1.5}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.full{grid-column:1/-1}label{display:block;font-size:13px;font-weight:650;margin:0 0 5px}input,select,textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;background:white}textarea{min-height:70px}.muted{font-size:12px;color:#667085}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat{background:white;border:1px solid #dce3ee;border-radius:10px;padding:15px}.stat b{display:block;font-size:22px;margin-top:5px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:730px}td,th{padding:10px;border-bottom:1px solid #edf0f5;text-align:left;font-size:13px}th{background:#f8fafc}.danger{background:#fee4e2;color:#b42318}.secondary{background:#e8eef8;color:#24334d}.pill{background:#eef2ff;color:#3730a3;border-radius:15px;padding:4px 7px;font-size:11px}.thumb{width:48px;height:48px;object-fit:cover;border-radius:5px}.empty{text-align:center;padding:25px;color:#667085}.preview img{width:85px;height:85px;object-fit:cover;border-radius:8px;margin:6px 5px 0 0}.dangerNote{background:#fff7ed;border:1px solid #fed7aa;border-radius:9px;padding:12px;font-size:13px}@media(max-width:650px){.grid,.stats{grid-template-columns:1fr}.panel{padding:13px}}
+.stats{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.listTotal{margin:4px 0 10px;font-size:14px}
+.backupWarn{background:#fef3c7;border:1px solid #fcd34d;border-radius:9px;padding:12px;font-size:13px;margin:12px 0}
+.receipt-meta{font-size:13px;margin:0 0 3mm;line-height:1.4}
+.receipt-meta b{font-size:14px}
+#viewer{position:fixed;inset:0;background:rgba(15,23,42,.92);display:flex;align-items:center;justify-content:center;z-index:50;padding:env(safe-area-inset-top) 10px env(safe-area-inset-bottom)}
+#viewer img{max-width:100%;max-height:88vh;object-fit:contain;border-radius:6px;background:white}
+#viewer button{position:absolute;top:calc(10px + env(safe-area-inset-top));right:12px;background:white;color:#172554}
+.thumb,.receipt-img{cursor:zoom-in}
+.report-summary,.day-sheet{background:white;border:1px solid #dce3ee;border-radius:10px;padding:16px;margin:14px 0}
+.report-summary h3,.day-sheet h3{margin-top:0}
+.matrix-wrap{overflow:auto}
+.matrix-table{width:100%;min-width:0;table-layout:auto}
+.matrix-table th,.matrix-table td{text-align:center;white-space:normal;vertical-align:middle}
+.matrix-table th:first-child,.matrix-table td:first-child{text-align:left;min-width:125px}
+.matrix-table .grand-total{font-weight:750;background:#eef2ff}
+.day-sheet{break-after:page;page-break-after:always}
+.day-sheet:last-child{break-after:auto;page-break-after:auto}
+.day-sheet table{min-width:0;width:100%;table-layout:fixed}
+.day-sheet th,.day-sheet td{vertical-align:top;overflow-wrap:anywhere}
+.daily-detail .people-cell{min-width:150px}
+.receipt-img{display:block;width:100%;max-width:100%;max-height:235mm;object-fit:contain;object-position:top center;border:1px solid #e2e8f0;border-radius:7px;background:white}
+.receipt-missing{color:#667085;font-style:italic}
+.receipt-only-list{display:flex;flex-direction:column;gap:10mm}
+.receipt-only-item{display:grid;grid-template-columns:minmax(0,3fr) minmax(45mm,1fr);gap:8mm;align-items:start;padding:4mm 0;border-bottom:1px solid #e5e7eb;break-inside:avoid;page-break-inside:avoid}
+.receipt-only-photo{min-width:0}
+.receipt-only-people{font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.receipt-only-people strong{display:block;margin-bottom:3mm;font-size:13px}
+
+/* Optimisation iPhone et petits écrans */
+@media screen and (max-width:650px){
+  body{font-size:16px;padding-bottom:env(safe-area-inset-bottom)}
+  header{padding:calc(14px + env(safe-area-inset-top)) 14px 15px}
+  h1{font-size:20px}
+  header p{font-size:13px}
+  main{margin:10px auto;padding:0 10px}
+  .notice{font-size:12px;padding:10px}
+  .tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .tabs button{min-height:44px;padding:10px 7px;font-size:13px}
+  button{min-height:44px;padding:11px 12px}
+  .actions{gap:7px}
+  .actions button{flex:1 1 auto}
+  .panel{padding:12px;margin:10px 0;border-radius:10px}
+  .panel h2{font-size:19px}
+  .grid{grid-template-columns:minmax(0,1fr);gap:11px}
+  .grid>.full{grid-column:1}
+  label{font-size:14px}
+  input,select,textarea{font-size:16px;min-height:44px;padding:11px}
+  textarea{min-height:88px}
+  .stats{grid-template-columns:1fr;gap:7px}
+  .stat{padding:11px 13px}
+  .stat b{font-size:20px}
+  .tools{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  .tools input,.tools select{max-width:none!important;min-width:0}
+  .tools #search{grid-column:1/-1}
+  .tools button{font-size:12px;padding:9px 6px}
+  .tablewrap{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  table{min-width:690px}
+  .matrix-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .matrix-table{min-width:650px}
+  .report-summary,.day-sheet{padding:11px;margin:10px 0}
+  .report-summary h3,.day-sheet h3{font-size:17px}
+  .daily-section-title{font-size:18px}
+  .receipt-only-list{gap:18px}
+  .receipt-only-item{grid-template-columns:minmax(0,1fr);gap:9px;padding:10px 0}
+  .receipt-img{width:100%;max-width:100%;max-height:none;height:auto;object-fit:contain;border-radius:8px}
+  .receipt-only-people{font-size:16px;line-height:1.45;padding:10px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px}
+  .receipt-only-people strong{font-size:14px;margin-bottom:5px}
+  .preview img{width:100%;height:auto;max-height:260px;object-fit:contain}
+  .day-sheet{break-after:auto;page-break-after:auto}
+}
+@media screen and (max-width:390px){
+  header{padding-left:12px;padding-right:12px}
+  main{padding:0 8px}
+  .tabs button{font-size:12px}
+  .tools{grid-template-columns:1fr}
+  .tools #search{grid-column:auto}
+  .tools button{width:100%}
+}
+
+@media print{
+ @page{size:A4 portrait;margin:8mm}
+ header,.tabs,.noPrint,button,.notice,.backupWarn,#viewer{display:none!important}
+ body{background:white;font-size:10px}
+ main{max-width:none;margin:0;padding:0}
+ .panel{border:0;padding:0;margin:0}
+ .report-summary,.day-sheet{border:0;border-radius:0;padding:0;margin:0 0 4mm;}
+ .report-summary{break-after:page;page-break-after:always}
+ .matrix-table{min-width:0!important;width:100%;font-size:8px}
+ .matrix-table th,.matrix-table td{padding:3px 2px;font-size:8px;white-space:normal}
+ .matrix-table th:first-child,.matrix-table td:first-child{min-width:24mm}
+ .day-sheet h3{font-size:14px;margin:0 0 3mm}
+ /* Chaque justificatif est imprimé seul sur une page A4 portrait. */
+ .receipt-only-list{display:block!important;gap:0}
+ .receipt-only-item{
+   display:flex!important;
+   flex-direction:column!important;
+   align-items:stretch;
+   gap:3mm;
+   width:100%;
+   min-height:0;
+   margin:0;
+   padding:0;
+   border:0;
+   break-after:page!important;
+   page-break-after:always!important;
+   break-inside:avoid!important;
+   page-break-inside:avoid!important;
+   overflow:visible;
+ }
+ .receipt-only-item:last-child{
+   break-after:auto!important;
+   page-break-after:auto!important;
+ }
+ .receipt-only-photo{
+   display:flex;
+   align-items:center;
+   justify-content:center;
+   width:100%;
+   min-width:0;
+   height:242mm;
+   max-height:242mm;
+   break-inside:avoid!important;
+   page-break-inside:avoid!important;
+ }
+ .receipt-only-people{
+   min-width:0;
+   font-size:10pt;
+   line-height:1.25;
+   overflow-wrap:anywhere;
+ }
+ .receipt-only-people strong{font-size:10pt}
+ .receipt-img{
+   display:block;
+   width:100%;
+   height:242mm!important;
+   max-width:100%;
+   max-height:242mm!important;
+   object-fit:contain!important;
+   object-position:center center;
+   border:0;
+   border-radius:0;
+   break-inside:avoid!important;
+   page-break-inside:avoid!important;
+ }
+ .day-sheet{break-after:auto!important;page-break-after:auto!important}
+ .day-sheet:last-child{break-after:auto!important;page-break-after:auto!important}
+}
+</style>
+<header><h1>GESTION FRAIS PRO</h1><p>CS+ · Application locale sur cet appareil</p></header><main>
+<div class="notice"><b>Stockage local :</b> les données et justificatifs restent dans Safari sur cet appareil. Aucun hébergeur, serveur ou compte n'est utilisé. Faites régulièrement une sauvegarde dans l'onglet « Sauvegarde ».</div>
+<div id="backupWarn" class="backupWarn hidden"></div>
+<nav class="tabs noPrint"><button class="active" data-tab="dash">Tableau de bord</button><button data-tab="new">Nouvelle dépense</button><button data-tab="list">Notes de frais</button><button data-tab="report">Rapport détaillé</button><button data-tab="backup">Sauvegarde</button></nav>
+<section id="dash" class="view"><div class="stats"><div class="stat">Ce mois-ci<b id="monthTotal">0,00 €</b></div><div class="stat">Total des dépenses<b id="total">0,00 €</b></div><div class="stat">Nombre de notes<b id="count">0</b></div><div class="stat">À vérifier<b id="pending">0</b></div></div><div class="panel"><h2>Dernières dépenses</h2><div id="recent"></div></div></section>
+<section id="new" class="view hidden"><div class="panel"><h2 id="formTitle">Ajouter une note de frais</h2><form id="expenseForm"><input id="editId" type="hidden"><div class="grid">
+<div><label>Date *</label><input id="date" type="date" required></div>
+<div><label>Catégorie *</label><select id="category" required></select></div><div><label>Montant TTC (€) *</label><input id="amount" type="number" inputmode="decimal" min=".01" step=".01" required placeholder="0,00"></div>
+
+<div class="full hidden" id="partBox"><label id="participantsLabel">Participants / personnes hébergées</label><input id="participants" placeholder="Jean Dupont, Marie Martin"><div class="muted">Pour les repas : personnes présentes. Pour les hôtels et soirées étapes : personnes hébergées.</div></div>
+<div class="full"><label>Commentaire / motif</label><textarea id="description"></textarea></div><div class="full"><label>Photo du justificatif</label><input id="photo" type="file" accept="image/*" capture="environment"><div class="muted">Ajoutez une photo ou choisissez une image. Une photo par note. Elle est automatiquement allégée pour économiser la mémoire.</div><div class="preview" id="preview"></div><button type="button" class="danger hidden" id="removePhoto" style="margin-top:8px">Retirer la photo</button></div></div><div class="actions"><button class="primary">Enregistrer</button><button type="button" class="secondary" id="cancel">Annuler</button></div></form></div></section>
+<section id="list" class="view hidden"><div class="panel"><div class="tools noPrint"><input id="search" placeholder="Rechercher…" style="max-width:220px"><select id="filterCat" style="max-width:220px"><option value="">Toutes catégories</option></select><select id="filterStatus" style="max-width:180px"><option value="">Tous statuts</option><option>À vérifier</option><option>Validée</option><option>Remboursée</option><option>Refusée</option></select><button class="secondary" id="print">Imprimer / PDF</button><button class="secondary" id="csv">Exporter Excel (CSV)</button></div><div id="listTotal" class="listTotal"></div><div id="table"></div></div></section>
+<section id="report" class="view hidden"><div class="panel">
+<h2>Rapport détaillé des frais</h2>
+<p class="muted">Synthèse par catégorie et détail chronologique des dépenses, avec justificatifs et participants / personnes hébergées.</p>
+<div class="grid noPrint" style="margin:14px 0">
+<div><label for="reportFrom">Du</label><input id="reportFrom" type="date"></div>
+<div><label for="reportTo">Au</label><input id="reportTo" type="date"></div>
+
+<div class="actions full" style="margin:0"><button type="button" class="secondary" id="thisMonth">Mois en cours</button><button type="button" class="secondary" id="lastMonth">Mois précédent</button></div>
+<div class="actions full" style="align-items:end"><button class="primary" id="runReport">Actualiser le rapport</button><button class="secondary" id="printReport">Imprimer / PDF</button><button class="primary" id="emailReport">Envoyer le rapport PDF par e-mail</button></div>
+</div>
+<div id="reportContent"></div>
+</div></section>
+
+<section id="backup" class="view hidden"><div class="panel"><h2>Sauvegarde et restauration</h2><p>La sauvegarde inclut les dépenses et les photos des justificatifs.</p><div class="actions"><button class="primary" id="backupBtn">Télécharger la sauvegarde complète</button><label class="secondary" style="padding:10px;border-radius:8px;cursor:pointer">Restaurer une sauvegarde complète<input id="restore" type="file" accept=".json,application/json" hidden></label></div><hr style="border:0;border-top:1px solid #e5e7eb;margin:18px 0"><h3>Sauvegarde mensuelle</h3><p class="muted">Exportez un seul mois. À l’importation, les dépenses déjà présentes ne seront pas ajoutées une deuxième fois.</p><div class="grid"><div><label for="backupMonth">Mois à sauvegarder / importer</label><input id="backupMonth" type="month"></div><div class="actions" style="align-items:end"><button class="primary" id="backupMonthBtn">Exporter ce mois</button><label class="secondary" style="padding:10px;border-radius:8px;cursor:pointer">Importer ce mois<input id="restoreMonth" type="file" accept=".json,application/json" hidden></label></div></div><div id="monthBackupMessage" class="muted" aria-live="polite"></div><div class="dangerNote">Attention : si vous effacez les données de Safari, les données locales peuvent être perdues. Faites régulièrement une sauvegarde complète. L’import mensuel ajoute uniquement les dépenses manquantes et conserve les autres mois.</div></div></section>
+</main>
+<div id="viewer" class="hidden" role="dialog" aria-label="Justificatif"><button type="button" id="viewerClose">Fermer</button><img id="viewerImg" alt="Justificatif"></div>
+<script>
+const CATS=["Hôtel + petit déjeuner","Soirée étape","Repas du midi","Repas du soir","Carburant","Péage / Parking","Entretien véhicule","Autoroute","Location véhicule","Outillage","Poste","Mobile","QUALIT","ENR","QUALIBAT","QUALIPV","Divers"];
+const DB="CSPlusFraisDB",STORE="main";let db,expenses=[],staff=[],photoData=null,lastBackup=null,listed=[];
+// Date du jour en heure locale (toISOString donnait la date UTC : la veille entre minuit et 1 h/2 h en France).
+const localDate=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const frDate=s=>new Date(s+"T12:00:00").toLocaleDateString("fr-FR");
+const $=x=>document.getElementById(x), money=n=>new Intl.NumberFormat("fr-FR",{style:"currency",currency:"EUR"}).format(+n||0), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function dbOpen(){return new Promise((ok,no)=>{let r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE,{keyPath:"id"});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+function persist(){return new Promise((ok,no)=>{let t=db.transaction(STORE,"readwrite");t.objectStore(STORE).put({id:"all",expenses,staff,lastBackup});t.oncomplete=ok;t.onerror=()=>no(t.error)})}
+async function load(){let v=await new Promise((ok,no)=>{let r=db.transaction(STORE).objectStore(STORE).get("all");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});if(v){expenses=v.expenses||[];staff=v.staff||[];lastBackup=v.lastBackup||null}}
+function backupReminder(){
+ const w=$("backupWarn");
+ const days=lastBackup?Math.floor((Date.now()-new Date(lastBackup).getTime())/864e5):null;
+ const show=expenses.length&&(days===null||days>=14);
+ w.classList.toggle("hidden",!show);
+ if(show)w.innerHTML=`<b>Pensez à sauvegarder :</b> ${days===null?"aucune sauvegarde complète n’a encore été faite.":`dernière sauvegarde complète il y a ${days} jours.`} <a href="#" onclick="tab('backup');return false">Faire une sauvegarde</a>`;
+}
+async function markBackup(){lastBackup=new Date().toISOString();await persist();backupReminder()}
+function tab(id){document.querySelectorAll(".view").forEach(v=>v.classList.toggle("hidden",v.id!==id));document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("active",b.dataset.tab===id));if(id==="dash")dashboard();if(id==="list")renderList();if(id==="report")renderReport()}
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+function initSelects(){$("category").innerHTML=CATS.map(x=>`<option>${esc(x)}</option>`).join("");$("filterCat").innerHTML='<option value="">Toutes catégories</option>'+CATS.map(x=>`<option>${esc(x)}</option>`).join("")}
+function meal(){return ["Repas du midi","Repas du soir"].includes($("category").value)}
+function lodging(){return ["Hôtel + petit déjeuner","Soirée étape"].includes($("category").value)}
+function needsPeople(){return meal()||lodging()}
+$("category").onchange=()=>{$("partBox").classList.toggle("hidden",!needsPeople());$("participantsLabel").textContent=meal()?"Participants au repas — noms uniquement":"Personnes hébergées — noms uniquement";if(!needsPeople())$("participants").value=""};
+function showPreview(){$("preview").innerHTML=photoData?`<img src="${photoData}" alt="Aperçu du justificatif">`:"";$("removePhoto").classList.toggle("hidden",!photoData)}
+$("photo").onchange=async e=>{let f=e.target.files[0];if(!f)return;if(!f.type.startsWith("image/")||f.size>30*1024*1024){alert("Choisissez une image de 30 Mo maximum.");e.target.value="";return}
+ let raw=await new Promise(ok=>{let r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(f)});
+ // Photo allégée (1600 px, JPEG) : lisible pour un ticket, mais 10 à 20 fois plus légère qu'une photo d'iPhone.
+ photoData=await compressReportPhoto(raw,1600,0.72);showPreview()};
+$("removePhoto").onclick=()=>{photoData=null;$("photo").value="";showPreview()};
+function reset(){ $("expenseForm").reset();$("editId").value="";$("date").value=localDate();photoData=null;showPreview();$("formTitle").textContent="Ajouter une note de frais";$("partBox").classList.toggle("hidden",!needsPeople())}
+$("cancel").onclick=()=>{const editing=!!$("editId").value;reset();if(editing)tab("list")};
+$("expenseForm").onsubmit=async e=>{e.preventDefault();let id=$("editId").value||crypto.randomUUID(),old=expenses.find(x=>x.id===id);
+ let dup=expenses.find(a=>a.id!==id&&a.date===$("date").value&&a.category===$("category").value&&Math.abs(a.amount-(+$("amount").value))<.005);
+ if(dup&&!confirm(`Une dépense identique existe déjà (${frDate(dup.date)}, ${dup.category}, ${money(dup.amount)}).\nEnregistrer quand même ?`))return;let x={id,date:$("date").value,category:$("category").value,amount:+$("amount").value,participants:needsPeople()?$("participants").value:"",description:$("description").value,photo:photoData||null,status:old?.status||"À vérifier"};expenses=old?expenses.map(a=>a.id===id?x:a):[x,...expenses];await persist();reset();tab("list")};
+function tableHTML(arr,full){return `<div class="tablewrap"><table><thead><tr><th>Date</th><th>Catégorie / participants</th><th>Montant</th><th>Justificatif</th>${full?'<th>Statut</th><th>Actions</th>':''}</tr></thead><tbody>${arr.map(x=>`<tr><td>${esc(frDate(x.date))}</td><td><span class="pill">${esc(x.category)}</span>${x.participants?`<div class="muted">${mealCategory(x.category)?"Participants":"Personnes hébergées"} : ${esc(x.participants)}</div>`:""}${x.description?`<div class="muted">${esc(x.description)}</div>`:""}</td><td><b>${money(x.amount)}</b></td><td>${x.photo?`<img class="thumb" src="${x.photo}" alt="Justificatif">`:"—"}</td>${full?`<td><select onchange="statusSet('${x.id}',this.value)">${["À vérifier","Validée","Remboursée","Refusée"].map(s=>`<option ${x.status===s?"selected":""}>${s}</option>`).join("")}</select></td><td><button class="secondary" onclick="edit('${x.id}')">Modifier</button> <button class="danger" onclick="del('${x.id}')">Supprimer</button></td>`:""}</tr>`).join("")}</tbody></table></div>`}
+function dashboard(){const m=localDate().slice(0,7);$("monthTotal").textContent=money(expenses.filter(x=>String(x.date).slice(0,7)===m).reduce((a,x)=>a+(+x.amount||0),0));backupReminder();$("total").textContent=money(expenses.reduce((a,x)=>a+x.amount,0));$("count").textContent=expenses.length;$("pending").textContent=expenses.filter(x=>x.status==="À vérifier").length;$("recent").innerHTML=expenses.length?tableHTML([...expenses].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5),false):'<div class="empty">Aucune dépense enregistrée.</div>'}
+function renderList(){let q=$("search").value.toLowerCase(),c=$("filterCat").value,s=$("filterStatus").value,a=expenses.filter(x=>(!c||x.category===c)&&(!s||x.status===s)&&[x.category,x.description,x.participants].join(" ").toLowerCase().includes(q)).sort((a,b)=>b.date.localeCompare(a.date));listed=a;$("listTotal").innerHTML=a.length?`<b>${a.length}</b> dépense(s) affichée(s) · total <b>${money(a.reduce((n,x)=>n+(+x.amount||0),0))}</b>`:"";$("table").innerHTML=a.length?tableHTML(a,true):'<div class="empty">Aucune dépense trouvée.</div>'}
+["search","filterCat","filterStatus"].forEach(id=>$(id).addEventListener(id==="search"?"input":"change",renderList));
+window.statusSet=async(id,s)=>{expenses=expenses.map(x=>x.id===id?{...x,status:s}:x);await persist();renderList();dashboard()};
+window.del=async id=>{if(confirm("Supprimer cette dépense et son justificatif ?")){expenses=expenses.filter(x=>x.id!==id);await persist();renderList();dashboard()}};
+window.edit=id=>{let x=expenses.find(a=>a.id===id);tab("new");$("editId").value=id;$("date").value=x.date;$("category").value=x.category;$("category").onchange();$("amount").value=x.amount;$("participants").value=x.participants||"";$("description").value=x.description||"";photoData=x.photo||null;showPreview();$("formTitle").textContent="Modifier une note de frais"};
+function renderReport(){
+ let from=$("reportFrom").value,to=$("reportTo").value;
+ let arr=expenses.filter(x=>(!from||x.date>=from)&&(!to||x.date<=to)).sort((a,b)=>a.date.localeCompare(b.date));
+ let total=arr.reduce((n,x)=>n+(+x.amount||0),0);
+ let categories=[...new Set(arr.map(x=>x.category).filter(Boolean))].sort((a,b)=>{
+  let ai=CATS.indexOf(a),bi=CATS.indexOf(b);return (ai<0?999:ai)-(bi<0?999:bi)||a.localeCompare(b,"fr");
+ });
+ let days={};arr.forEach(x=>(days[x.date]??=[]).push(x));
+ let dayEntries=Object.entries(days);
+ let period=(from||to)?`Période : ${from?new Date(from+"T12:00:00").toLocaleDateString("fr-FR"):"début"} au ${to?new Date(to+"T12:00:00").toLocaleDateString("fr-FR"):"aujourd’hui"}`:"Toutes les dates enregistrées";
+ let html=`<div class="stats"><div class="stat">Total de la période<b>${money(total)}</b></div><div class="stat">Nombre de dépenses<b>${arr.length}</b></div><div class="stat">Justificatifs joints<b>${arr.filter(x=>x.photo).length} / ${arr.length}</b></div></div>`;
+ html+=`<section class="report-summary"><h3>Synthèse — catégories en colonnes, jours en lignes</h3><p class="muted">${esc(period)} · Montants TTC en euros</p>`;
+ if(arr.length){
+  html+=`<div class="matrix-wrap"><table class="matrix-table"><thead><tr><th>Jour</th>${categories.map(c=>`<th>${esc(c)}</th>`).join("")}<th>Total du jour</th></tr></thead><tbody>`;
+  let catTotals=Object.fromEntries(categories.map(c=>[c,0]));
+  for(let [day,items] of dayEntries){
+   let sums=Object.fromEntries(categories.map(c=>[c,0]));
+   items.forEach(x=>{if(Object.prototype.hasOwnProperty.call(sums,x.category)){sums[x.category]+=(+x.amount||0);catTotals[x.category]+=(+x.amount||0)}});
+   let dayTotal=items.reduce((n,x)=>n+(+x.amount||0),0);
+   let label=`${day.slice(8,10)}/${day.slice(5,7)}`;
+   html+=`<tr><td><b>${esc(label)}</b></td>${categories.map(c=>`<td>${sums[c]?money(sums[c]):"—"}</td>`).join("")}<td><b>${money(dayTotal)}</b></td></tr>`;
+  }
+  html+=`</tbody><tfoot><tr class="grand-total"><td>TOTAL PAR CATÉGORIE</td>${categories.map(c=>`<td>${money(catTotals[c])}</td>`).join("")}<td>${money(total)}</td></tr></tfoot></table></div>`;
+ }else html+='<div class="empty">Aucune dépense sur cette période.</div>';
+ html+='</section>';
+ if(dayEntries.length){
+  html+='<h3 class="daily-section-title">Détail journalier — une feuille par jour</h3>';
+  html+=dayEntries.map(([day,items],index)=>{
+   let dayTotal=items.reduce((n,x)=>n+(+x.amount||0),0);
+   let dateLabel=new Date(day+"T12:00:00").toLocaleDateString("fr-FR",{day:"2-digit",month:"long",year:"numeric"});
+   let rows=items.map(x=>{
+    let people=x.participants?esc(x.participants):'<span class="receipt-missing">Aucun nom renseigné</span>';
+    let peopleTitle=mealCategory(x.category)?"Participants au repas":(lodgingCategory(x.category)?"Personnes hébergées":"");
+    let receipt=x.photo?`<img class="receipt-img" src="${x.photo}" alt="Photo du justificatif">`:'<span class="receipt-missing">Aucune photo de justificatif</span>';
+    let peopleBlock=peopleTitle?`<aside class="receipt-only-people"><strong>${peopleTitle}</strong>${people}</aside>`:'';
+    let meta=`<div class="receipt-meta"><b>${esc(x.category)} — ${money(x.amount)}</b>${x.description?` · ${esc(x.description)}`:""}</div>`;
+    return `<article class="receipt-only-item"><div>${meta}<div class="receipt-only-photo">${receipt}</div></div>${peopleBlock}</article>`;
+   }).join("");
+   return `<section class="day-sheet"><h3>${esc(dateLabel)}</h3><div class="receipt-only-list">${rows}</div></section>`;
+  }).join("");
+ }
+ $("reportContent").innerHTML=html;
+}
+function mealCategory(c){return ["Repas du midi","Repas du soir"].includes(c)}
+function lodgingCategory(c){return ["Hôtel + petit déjeuner","Soirée étape"].includes(c)}
+function setMonth(offset){const d=new Date();const a=new Date(d.getFullYear(),d.getMonth()+offset,1),b=new Date(d.getFullYear(),d.getMonth()+offset+1,0);$("reportFrom").value=localDate(a);$("reportTo").value=localDate(b);renderReport()}
+$("thisMonth").onclick=()=>setMonth(0);$("lastMonth").onclick=()=>setMonth(-1);
+// Visionneuse plein écran (Safari bloque l'ouverture des photos data: dans un nouvel onglet).
+document.addEventListener("click",e=>{const img=e.target.closest("img.thumb,img.receipt-img");if(!img)return;$("viewerImg").src=img.src;$("viewer").classList.remove("hidden")});
+$("viewer").onclick=e=>{if(e.target.id!=="viewerImg"){$("viewer").classList.add("hidden");$("viewerImg").src=""}};
+["runReport","reportFrom","reportTo"].forEach(id=>$(id).addEventListener(id==="runReport"?"click":"change",renderReport));
+
+async function compressReportPhoto(dataUrl,maxSide=1000,quality=0.48){
+ if(!dataUrl||!dataUrl.startsWith("data:image/"))return dataUrl;
+ try{
+  const img=new Image();
+  img.src=dataUrl;
+  await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;});
+  const scale=Math.min(1,maxSide/Math.max(img.naturalWidth,img.naturalHeight));
+  const canvas=document.createElement("canvas");
+  canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));
+  canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+  const ctx=canvas.getContext("2d");
+  ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(img,0,0,canvas.width,canvas.height);
+  return canvas.toDataURL("image/jpeg",quality);
+ }catch(e){return dataUrl;}
+}
+// ===== Rapport PDF : fabriqué directement sur l'appareil, sans connexion ni service extérieur =====
+const PDF_WIDTHS={"Helvetica":[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584,761,556,0,222,556,333,1000,556,556,333,1000,667,333,1000,0,611,0,0,222,222,333,333,350,556,1000,333,1000,500,333,944,0,500,667,278,333,556,556,556,556,260,556,333,737,370,556,584,333,737,333,400,584,333,333,333,556,537,278,333,333,365,556,834,834,834,611,667,667,667,667,667,667,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,500,556,556,556,556,278,278,278,278,556,556,556,556,556,556,556,584,611,556,556,556,556,500,556,500],"Helvetica-Bold":[278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584,761,556,0,278,556,500,1000,556,556,333,1000,667,333,1000,0,611,0,0,278,278,500,500,350,556,1000,333,1000,556,333,944,0,500,667,278,333,556,556,556,556,280,556,333,737,370,556,584,333,737,333,400,584,333,333,333,611,556,278,333,333,365,556,834,834,834,611,722,722,722,722,722,722,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,556,556,556,556,556,278,278,278,278,611,611,611,611,611,611,611,584,611,611,611,611,611,556,611,556]};
+const WIN1252={0x20AC:128,0x201A:130,0x0192:131,0x201E:132,0x2026:133,0x2020:134,0x2021:135,0x02C6:136,0x2030:137,0x0160:138,0x2039:139,0x0152:140,0x017D:142,0x2018:145,0x2019:146,0x201C:147,0x201D:148,0x2022:149,0x2013:150,0x2014:151,0x02DC:152,0x2122:153,0x0161:154,0x203A:155,0x0153:156,0x017E:158,0x0178:159};
+function winCode(ch){const c=ch.codePointAt(0);if(c===0x202F||c===0xA0||c===0x2009)return 32;if(c>=32&&c<127)return c;if(c>=160&&c<256)return c;return WIN1252[c]??63}
+function textW(s,size,bold){const w=PDF_WIDTHS[bold?"Helvetica-Bold":"Helvetica"];let t=0;for(const ch of String(s))t+=w[winCode(ch)-32]||556;return t*size/1000}
+function pdfStr(s){let o="";for(const ch of String(s)){const c=winCode(ch);o+=(c===40||c===41||c===92?"\\":"")+String.fromCharCode(c)}return "("+o+")"}
+function wrapText(s,size,bold,maxW){const out=[];for(const para of String(s??"").split(/\n/)){let line="";for(const word of para.split(/\s+/).filter(Boolean)){const t=line?line+" "+word:word;if(textW(t,size,bold)<=maxW){line=t;continue}if(line)out.push(line);line=word;while(line.length>1&&textW(line,size,bold)>maxW){let k=line.length;while(k>1&&textW(line.slice(0,k),size,bold)>maxW)k--;out.push(line.slice(0,k));line=line.slice(k)}}out.push(line)}return out}
+function makePdf(){
+ const W=595.28,H=841.89,M=40,pages=[],images=[];let cur=null;
+ const f=n=>n.toFixed(2),ink="0.09 0.13 0.2";
+ const d={W,H,M,y:0,pages,
+  page(){cur={ops:[],imgs:[]};pages.push(cur);d.y=H-M;return cur},
+  text(s,x,y,size=10,bold=false,color=ink){cur.ops.push(`BT ${color} rg /${bold?"F2":"F1"} ${size} Tf ${f(x)} ${f(y)} Td ${pdfStr(s)} Tj ET`)},
+  textRight(s,xRight,y,size=10,bold=false,color=ink){d.text(s,xRight-textW(s,size,bold),y,size,bold,color)},
+  rect(x,y,w,h,fill){cur.ops.push(`${fill} rg ${f(x)} ${f(y)} ${f(w)} ${f(h)} re f`)},
+  line(x1,y1,x2,y2,color="0.86 0.89 0.93",lw=0.6){cur.ops.push(`${color} RG ${lw} w ${f(x1)} ${f(y1)} m ${f(x2)} ${f(y2)} l S`)},
+  image(im,x,y,w,h){const n="Im"+images.length;images.push(im);cur.imgs.push(n);cur.ops.push(`q ${f(w)} 0 0 ${f(h)} ${f(x)} ${f(y)} cm /${n} Do Q`)},
+  build(){
+   const enc=s=>{const b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i)&255;return b};
+   const objs=[],add=p=>(objs.push(p),objs.length);
+   const catalog=add(null),root=add(null);
+   const f1=add([enc("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>")]);
+   const f2=add([enc("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>")]);
+   const imgIds=images.map(im=>add([enc(`<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.bytes.length} >>\nstream\n`),im.bytes,enc("\nendstream")]));
+   const kids=pages.map(p=>{
+    const content=enc(p.ops.join("\n"));
+    const cid=add([enc(`<< /Length ${content.length} >>\nstream\n`),content,enc("\nendstream")]);
+    const xo=p.imgs.map(n=>`/${n} ${imgIds[+n.slice(2)]} 0 R`).join(" ");
+    return add([enc(`<< /Type /Page /Parent ${root} 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >>${xo?` /XObject << ${xo} >>`:""} >> /Contents ${cid} 0 R >>`)]);
+   });
+   objs[catalog-1]=[enc(`<< /Type /Catalog /Pages ${root} 0 R >>`)];
+   objs[root-1]=[enc(`<< /Type /Pages /Kids [${kids.map(k=>k+" 0 R").join(" ")}] /Count ${kids.length} >>`)];
+   const info=add([enc(`<< /Title ${pdfStr("Rapport détaillé des frais CS+")} /Producer (GESTION FRAIS PRO) >>`)]);
+   const chunks=[enc("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n")];let off=chunks[0].length;const xref=[];
+   objs.forEach((parts,i)=>{xref.push(off);for(const c of [enc(`${i+1} 0 obj\n`),...parts,enc("\nendobj\n")]){chunks.push(c);off+=c.length}});
+   chunks.push(enc(`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`+xref.map(o=>String(o).padStart(10,"0")+" 00000 n \n").join("")+`trailer\n<< /Size ${objs.length+1} /Root ${catalog} 0 R /Info ${info} 0 R >>\nstartxref\n${off}\n%%EOF`));
+   return new Blob(chunks,{type:"application/pdf"});
+  }};
+ return d;
+}
+async function pdfImage(dataUrl,maxSide=1400,quality=0.62){
+ if(!dataUrl)return null;
+ try{
+  const img=new Image();img.src=dataUrl;await new Promise((ok,no)=>{img.onload=ok;img.onerror=no});
+  const s=Math.min(1,maxSide/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement("canvas");
+  c.width=Math.max(1,Math.round(img.naturalWidth*s));c.height=Math.max(1,Math.round(img.naturalHeight*s));
+  const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);
+  const bin=atob(c.toDataURL("image/jpeg",quality).split(",")[1]),bytes=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+  return{bytes,w:c.width,h:c.height};
+ }catch(e){return null}
+}
+async function buildPdfReport(){
+ const from=$("reportFrom").value,to=$("reportTo").value;
+ const arr=expenses.filter(x=>(!from||x.date>=from)&&(!to||x.date<=to)).sort((a,b)=>a.date.localeCompare(b.date));
+ if(!arr.length){alert("Aucune dépense à envoyer pour cette période.");return null}
+ const total=arr.reduce((n,x)=>n+(+x.amount||0),0);
+ const categories=[...new Set(arr.map(x=>x.category).filter(Boolean))].sort((a,b)=>{let ai=CATS.indexOf(a),bi=CATS.indexOf(b);return (ai<0?999:ai)-(bi<0?999:bi)||a.localeCompare(b,"fr")});
+ const period=(from||to)?`du ${from?frDate(from):"début"} au ${to?frDate(to):"aujourd’hui"}`:"toutes les dates enregistrées";
+ const d=makePdf(),{W,H,M}=d,CW=W-2*M,BOTTOM=M+24,muted="0.4 0.44 0.52",navy="0.09 0.15 0.33",light="0.93 0.95 0.98";
+ const ensure=(h,onNew)=>{if(d.y-h<BOTTOM){d.page();if(onNew)onNew()}};
+ const heading=s=>{ensure(60);d.y-=8;d.text(s,M,d.y-14,13,true,"0.09 0.23 0.44");d.y-=26};
+ // Page 1 : en-tête et chiffres clés
+ d.page();
+ d.rect(0,H-78,W,78,navy);
+ d.text("GESTION FRAIS PRO — CS+",M,H-40,19,true,"1 1 1");
+ d.text("Rapport détaillé des frais · "+period,M,H-60,10.5,false,"0.8 0.84 0.88");
+ d.y=H-100;
+ const stats=[["Total TTC",money(total)],["Nombre de dépenses",String(arr.length)],["Justificatifs photo",`${arr.filter(x=>x.photo).length} / ${arr.length}`]],bw=(CW-20)/3;
+ stats.forEach(([l,v],i)=>{const x=M+i*(bw+10);d.rect(x,d.y-50,bw,50,light);d.text(l,x+10,d.y-17,9,false,muted);d.text(v,x+10,d.y-39,15,true)});
+ d.y-=66;
+ // Synthèse par catégorie
+ heading("Synthèse par catégorie");
+ const catRow=(label,amount,bold,fill)=>{ensure(20);if(fill)d.rect(M,d.y-18,CW,18,fill);d.text(label,M+6,d.y-13,10,bold);d.textRight(amount,M+CW-6,d.y-13,10,bold);d.line(M,d.y-18,M+CW,d.y-18);d.y-=18};
+ catRow("Catégorie","Total TTC",true,light);
+ categories.forEach(c=>catRow(c,money(arr.filter(x=>x.category===c).reduce((n,x)=>n+(+x.amount||0),0)),false));
+ catRow("TOTAL GÉNÉRAL",money(total),true,"0.93 0.95 1");
+ // Liste chronologique
+ heading("Liste des dépenses");
+ const cols=[{t:"Date",w:62},{t:"Catégorie",w:118},{t:"Détail",w:CW-62-118-72},{t:"Montant",w:72,r:true}];
+ const listHead=()=>{d.rect(M,d.y-18,CW,18,light);let x=M;cols.forEach(c=>{c.r?d.textRight(c.t,x+c.w-6,d.y-13,9,true):d.text(c.t,x+6,d.y-13,9,true);x+=c.w});d.y-=18};
+ listHead();
+ arr.forEach(x=>{
+  const det=[];
+  if(x.participants)det.push(`${mealCategory(x.category)?"Participants":"Personnes hébergées"} : ${x.participants}`);
+  if(x.description)det.push(x.description);
+  det.push(`Statut : ${x.status||"À vérifier"}${x.photo?"":" · sans justificatif"}`);
+  const detLines=det.flatMap(s=>wrapText(s,8.5,false,cols[2].w-12)),catLines=wrapText(x.category,9,false,cols[1].w-12);
+  const h=Math.max(detLines.length*11,catLines.length*11.5)+9;
+  ensure(h,listHead);
+  let y0=d.y-13,cx=M;
+  d.text(frDate(x.date),cx+6,y0,9);cx+=cols[0].w;
+  catLines.forEach((l,i)=>d.text(l,cx+6,y0-i*11.5,9));cx+=cols[1].w;
+  detLines.forEach((l,i)=>d.text(l,cx+6,y0-i*11,8.5,false,i===detLines.length-1?muted:"0.09 0.13 0.2"));cx+=cols[2].w;
+  d.textRight(money(x.amount),cx+cols[3].w-6,y0,9.5,true);
+  d.y-=h;d.line(M,d.y,M+CW,d.y);
+ });
+ // Une page par justificatif
+ for(const x of arr.filter(e=>e.photo)){
+  const im=await pdfImage(x.photo);
+  d.page();
+  d.rect(M,d.y-26,CW,26,navy);
+  d.text(`${frDate(x.date)} — ${x.category}`,M+10,d.y-17,11.5,true,"1 1 1");
+  d.textRight(money(x.amount),M+CW-10,d.y-17,11.5,true,"1 1 1");
+  d.y-=40;
+  const info=[];
+  if(x.participants)info.push([`${mealCategory(x.category)?"Participants au repas":"Personnes hébergées"} : `,x.participants]);
+  if(x.description)info.push(["Commentaire / motif : ",x.description]);
+  info.push(["Statut : ",x.status||"À vérifier"]);
+  info.forEach(([lab,val])=>{const lines=wrapText(lab+val,10,false,CW);lines.forEach((l,i)=>{if(i===0&&l.startsWith(lab)){d.text(lab,M,d.y,10,true);d.text(l.slice(lab.length),M+textW(lab,10,true),d.y,10)}else d.text(l,M,d.y,10);d.y-=14})});
+  d.y-=6;
+  if(im){
+   const boxH=d.y-BOTTOM,s=Math.min(CW/im.w,boxH/im.h),w=im.w*s,h=im.h*s;
+   d.image(im,M+(CW-w)/2,d.y-h,w,h);
+  }else d.text("Le justificatif n’a pas pu être ajouté au PDF.",M,d.y-12,10,false,muted);
+ }
+ // Pied de page
+ d.pages.forEach((p,i)=>{p.ops.push(`BT ${muted} rg /F1 8 Tf ${M} 22 Td ${pdfStr("GESTION FRAIS PRO — CS+ · Rapport "+period)} Tj ET`);const s=`Page ${i+1} / ${d.pages.length}`;p.ops.push(`BT ${muted} rg /F1 8 Tf ${(W-M-textW(s,8,false)).toFixed(2)} 22 Td ${pdfStr(s)} Tj ET`)});
+ return d.build();
+}
+$("emailReport").onclick=async()=>{
+ const btn=$("emailReport"),label=btn.textContent;
+ btn.disabled=true;btn.textContent="Préparation du PDF…";
+ let pdf;
+ try{pdf=await buildPdfReport()}catch(err){alert("Le PDF n’a pas pu être créé.");console.error(err)}
+ finally{btn.disabled=false;btn.textContent=label}
+ if(!pdf)return;
+ const from=$("reportFrom").value,to=$("reportTo").value;
+ const period=(from||to)?`du ${from?frDate(from):"début"} au ${to?frDate(to):"aujourd’hui"}`:"toutes les dates";
+ const filename=`CSplus-rapport-frais-${from||"debut"}-au-${to||localDate()}.pdf`;
+ const file=new File([pdf],filename,{type:"application/pdf"});
+ if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
+  try{await navigator.share({files:[file],title:"Rapport détaillé des frais CS+"})}
+  catch(err){if(err&&err.name!=="AbortError"){download(pdf,filename,"application/pdf");alert("Le partage n’a pas pu s’ouvrir. Le PDF a été téléchargé : joignez-le à votre e-mail.")}}
+ }else{
+  download(pdf,filename,"application/pdf");
+  alert("Le rapport PDF a été téléchargé. Joignez le fichier « "+filename+" » à votre e-mail.");
+  window.location.href=`mailto:?subject=${encodeURIComponent("Rapport détaillé des frais CS+")}&body=${encodeURIComponent(`Bonjour,\n\nVeuillez trouver ci-joint le rapport détaillé des frais (${period}), avec le récapitulatif et les justificatifs.\n\nCordialement`)}`;
+ }
+};
+$("printReport").onclick=()=>window.print();
+function download(data,name,type){let u=URL.createObjectURL(new Blob([data],{type})),a=document.createElement("a");a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1200)}
+// Export de la liste affichée (filtres appliqués), montants au format français pour Excel.
+$("csv").onclick=()=>{let src=listed.length?listed:expenses;let rows=[["Date","Catégorie","Montant EUR","Participants / personnes hébergées","Commentaire","Statut","Justificatif"],...[...src].sort((a,b)=>a.date.localeCompare(b.date)).map(x=>[frDate(x.date),x.category,(+x.amount||0).toFixed(2).replace(".",","),x.participants,x.description,x.status,x.photo?"Oui":"Non"])];download("\ufeff"+rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(";")).join("\r\n"),"CSplus-notes-de-frais.csv","text/csv;charset=utf-8")};
+$("print").onclick=()=>window.print();
+$("backupBtn").onclick=async()=>{download(JSON.stringify({app:"GESTION FRAIS PRO",company:"CS+",expenses,staff,version:1},null,2),`CSplus-sauvegarde-complete-${localDate()}.json`,"application/json");await markBackup()};
+$("restore").onchange=async e=>{try{let d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d.expenses)||!Array.isArray(d.staff))throw 0;if(confirm("Remplacer toutes les données actuelles ?")){expenses=d.expenses;staff=d.staff;await persist();initSelects();dashboard();alert("Sauvegarde restaurée.")}}catch{alert("Sauvegarde invalide.")}e.target.value=""};
+
+// Sauvegarde mensuelle : l'identifiant protège contre la réimportation du même fichier.
+// Une empreinte du contenu évite aussi de réimporter une dépense identique ayant un autre identifiant.
+function expenseFingerprint(x){
+ return JSON.stringify([x.date||"",x.category||"",Number(x.amount)||0,x.participants||"",x.description||"",x.photo||""]);
+}
+$("backupMonthBtn").onclick=()=>{
+ const month=$("backupMonth").value;
+ if(!month){alert("Choisissez un mois à sauvegarder.");return}
+ const monthExpenses=expenses.filter(x=>String(x.date||"").slice(0,7)===month);
+ if(!monthExpenses.length){$("monthBackupMessage").textContent="Aucune dépense enregistrée pour ce mois.";return}
+ const payload={app:"GESTION FRAIS PRO",company:"CS+",type:"monthly-backup",month,expenses:monthExpenses,version:1};
+ download(JSON.stringify(payload,null,2),`CSplus-sauvegarde-${month}.json`,"application/json");
+ $("monthBackupMessage").textContent=`${monthExpenses.length} dépense(s) exportée(s) pour ${month}.`;
+};
+$("restoreMonth").onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ try{
+  const d=JSON.parse(await file.text());
+  if(!d||!Array.isArray(d.expenses)||!/^\d{4}-\d{2}$/.test(d.month||""))throw new Error("format");
+  const month=d.month;
+  const incoming=d.expenses.filter(x=>x&&String(x.date||"").slice(0,7)===month&&x.id);
+  if(!incoming.length)throw new Error("empty");
+  const existingIds=new Set(expenses.map(x=>x.id));
+  const existingFingerprints=new Set(expenses.map(expenseFingerprint));
+  const additions=[];
+  let skipped=0;
+  for(const item of incoming){
+   const fp=expenseFingerprint(item);
+   if(existingIds.has(item.id)||existingFingerprints.has(fp)){skipped++;continue}
+   additions.push(item);existingIds.add(item.id);existingFingerprints.add(fp);
+  }
+  if(additions.length){
+   expenses=[...expenses,...additions];
+   await persist();dashboard();renderList();renderReport();
+  }
+  $("backupMonth").value=month;
+  $("monthBackupMessage").textContent=`Import terminé pour ${month} : ${additions.length} ajoutée(s), ${skipped} doublon(s) ignoré(s).`;
+  alert(`Import mensuel terminé.\n${additions.length} dépense(s) ajoutée(s).\n${skipped} doublon(s) ignoré(s).`);
+ }catch(err){
+  alert(err.message==="empty"?"Le fichier ne contient aucune dépense valide pour le mois indiqué.":"Fichier mensuel invalide ou illisible.");
+ }
+ e.target.value="";
+};
+(async()=>{db=await dbOpen();await load();initSelects();$("date").value=localDate();if(!$("backupMonth").value)$("backupMonth").value=localDate().slice(0,7);if(!$("reportFrom").value&&!$("reportTo").value){const d=new Date();$("reportFrom").value=localDate(new Date(d.getFullYear(),d.getMonth(),1));$("reportTo").value=localDate(new Date(d.getFullYear(),d.getMonth()+1,0))}
+ // Demande à Safari de ne pas effacer automatiquement les données locales.
+ try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist()}catch{}
+ dashboard()})().catch(()=>alert("Le stockage local Safari est indisponible. Vérifiez les réglages de confidentialité de Safari."));
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(err => {
+      console.warn("Service worker non disponible :", err);
+    });
+  });
+}
+</script>
+</html>
